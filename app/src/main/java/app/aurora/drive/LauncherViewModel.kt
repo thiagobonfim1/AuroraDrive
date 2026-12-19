@@ -14,6 +14,7 @@ import app.aurora.drive.data.SettingsStore
 import app.aurora.drive.data.WeatherRepository
 import app.aurora.drive.data.WeatherState
 import app.aurora.drive.service.BootStartService
+import app.aurora.drive.service.WakeMonitorService
 import app.aurora.drive.ui.theme.ThemeMode
 import app.aurora.drive.ui.theme.isValidAccent
 import kotlinx.coroutines.delay
@@ -157,11 +158,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val forceHomeDelay: StateFlow<Int> =
         settings.forceHomeDelay.stateIn(viewModelScope, SharingStarted.Eagerly, 5)
 
-    val lastBootEvent: StateFlow<String?> =
-        settings.lastBootEvent.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    val eventLog: StateFlow<List<String>> =
+        settings.eventLog.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     fun setForceHome(enabled: Boolean) {
         viewModelScope.launch { settings.setForceHome(enabled) }
+        if (enabled) WakeMonitorService.start(getApplication<Application>()) else WakeMonitorService.stop(getApplication<Application>())
     }
 
     fun setForceHomeDelay(seconds: Int) {
@@ -314,6 +316,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun onResume() {
+        // O monitor precisa estar rodando para perceber quando a central acorda.
+        if (forceHome.value) WakeMonitorService.start(getApplication<Application>())
         viewModelScope.launch {
             _allApps.value = appRepo.loadApps()
             runStartupIfNeeded()

@@ -3,7 +3,6 @@ package app.aurora.drive.service
 import android.app.Service
 import android.content.Intent
 import android.os.IBinder
-import app.aurora.drive.MainActivity
 import app.aurora.drive.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -28,9 +27,7 @@ class BootStartService : Service() {
         scope.launch {
             val delaySeconds = SettingsStore(applicationContext).forceHomeDelay.first().coerceIn(0, 30)
             delay(delaySeconds * 1000L)
-            val launch = Intent(applicationContext, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            runCatching { startActivity(launch) }
+            HomeLauncher.bringToFront(applicationContext, "partida")
             stopSelf(startId)
         }
         return START_NOT_STICKY

@@ -57,6 +57,10 @@ app/src/main/java/app/aurora/drive/
   (necessário em centrais que abrem o launcher original por conta própria). Exige a permissão "Sobrepor outros apps".
 - Ajustes mostra o último aviso de partida recebido, para diagnosticar centrais que não enviam BOOT_COMPLETED.
 
+## v0.3.2 — Despertar da central (TS18 e similares)
+- `WakeMonitorService` (serviço em primeiro plano): escuta tela ligada, energia conectada e avisos de quickboot e traz o launcher para frente.
+- Log em Ajustes com cada aviso recebido e o resultado de cada tentativa (`visivel=sim/nao`), para ajustar por modelo de central.
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

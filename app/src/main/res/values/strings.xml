@@ -68,13 +68,15 @@
     <!-- Abrir ao ligar -->
     <string name="boot_title">Abrir ao ligar</string>
     <string name="boot_force">Trazer o Aurora Drive para frente ao ligar</string>
-    <string name="boot_desc">Algumas centrais abrem o launcher original ao ligar. Esta opção traz o Aurora Drive para frente depois do tempo abaixo. Se ele aparecer cedo demais e o original cobrir, aumente o tempo.</string>
+    <string name="boot_desc">Algumas centrais abrem o launcher original ao ligar ou ao acordar. Esta opção deixa um serviço ouvindo esses avisos (aparece uma notificação fixa) e traz o Aurora Drive para frente depois do tempo abaixo. Se ele aparecer cedo demais e o original cobrir, aumente o tempo.</string>
     <string name="boot_need_overlay">Falta a permissão \"Sobrepor outros apps\" (veja Diagnóstico acima). Sem ela o Android bloqueia a abertura automática.</string>
     <string name="boot_delay">Aguardar %1$d s antes de abrir</string>
-    <string name="boot_last">Último aviso de partida recebido: %1$s às %2$s (sobrepor outros apps: %3$s)</string>
-    <string name="boot_none">Nenhum aviso de partida recebido ainda. Reinicie a central para verificar se ela envia esse aviso.</string>
+    <string name="boot_none">Nenhum aviso recebido ainda. Desligue e ligue o carro (ou reinicie a central) e volte aqui.</string>
     <string name="boot_test">Testar agora</string>
     <string name="boot_test_hint">Toque, abra outro app e aguarde: o Aurora Drive deve voltar sozinho.</string>
     <string name="yes">sim</string>
     <string name="no">não</string>
+    <string name="boot_log_title">Últimos avisos e tentativas:</string>
+    <string name="notif_title">Aurora Drive ativo</string>
+    <string name="notif_text">Aguardando a central ligar para abrir o launcher</string>
 </resources>

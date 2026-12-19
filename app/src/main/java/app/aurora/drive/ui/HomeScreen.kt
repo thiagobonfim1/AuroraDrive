@@ -43,7 +43,7 @@ fun HomeScreen(vm: LauncherViewModel) {
     val editor by vm.editor.collectAsState()
     val forceHome by vm.forceHome.collectAsState()
     val forceHomeDelay by vm.forceHomeDelay.collectAsState()
-    val lastBootEvent by vm.lastBootEvent.collectAsState()
+    val eventLog by vm.eventLog.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -122,7 +122,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 onStopEditor = vm::stopEditor,
                 forceHome = forceHome,
                 forceHomeDelay = forceHomeDelay,
-                lastBootEvent = lastBootEvent,
+                events = eventLog,
                 onForceHome = vm::setForceHome,
                 onForceHomeDelay = vm::setForceHomeDelay,
                 onTestForceHome = vm::testForceHome,

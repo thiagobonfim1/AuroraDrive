@@ -9,6 +9,9 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Para o launcher se trazer para frente quando a central liga. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Serviço que fica ouvindo quando a central acorda (liga a tela / liga o carro). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <queries>
         <!-- Apps que aparecem no launcher. -->
@@ -60,6 +63,15 @@
         <service
             android:name=".service.BootStartService"
             android:exported="false" />
+
+        <service
+            android:name=".service.WakeMonitorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="launcher_wake_detection" />
+        </service>
 
         <service
             android:name=".service.MediaNotificationListener"

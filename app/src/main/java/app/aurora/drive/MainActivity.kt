@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import app.aurora.drive.service.AppVisibility
 import app.aurora.drive.ui.HomeScreen
 import app.aurora.drive.ui.theme.AuroraTheme
 import app.aurora.drive.ui.theme.accentColor
@@ -28,7 +29,13 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        AppVisibility.resumed = true
         vm.onResume()
+    }
+
+    override fun onPause() {
+        AppVisibility.resumed = false
+        super.onPause()
     }
 
     /** Apertar o botão HOME com o launcher já aberto cai aqui (launchMode=singleTask). */

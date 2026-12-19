@@ -27,9 +27,10 @@ class BootReceiver : BroadcastReceiver() {
             try {
                 val settings = SettingsStore(app)
                 val overlay = Settings.canDrawOverlays(app)
-                settings.setLastBootEvent("$action|${System.currentTimeMillis()}|$overlay")
+                settings.appendEvent("$action|${System.currentTimeMillis()}|sobrepor=${if (overlay) "sim" else "nao"}")
                 if (settings.forceHome.first()) {
                     runCatching { app.startService(Intent(app, BootStartService::class.java)) }
+                    WakeMonitorService.start(app)
                 }
             } finally {
                 pending.finish()

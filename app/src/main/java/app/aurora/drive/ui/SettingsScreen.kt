@@ -92,7 +92,7 @@ fun SettingsScreen(
     onStopEditor: () -> Unit,
     forceHome: Boolean,
     forceHomeDelay: Int,
-    lastBootEvent: String?,
+    events: List<String>,
     onForceHome: (Boolean) -> Unit,
     onForceHomeDelay: (Int) -> Unit,
     onTestForceHome: () -> Unit,
@@ -168,7 +168,7 @@ fun SettingsScreen(
             BootCard(
                 forceHome = forceHome,
                 delaySeconds = forceHomeDelay,
-                lastEvent = lastBootEvent,
+                events = events,
                 canOverlay = diagnostics.canOverlay,
                 onForceHome = onForceHome,
                 onDelay = onForceHomeDelay,
@@ -316,7 +316,7 @@ private fun EditorCard(editor: EditorUi, onStart: () -> Unit, onStop: () -> Unit
 private fun BootCard(
     forceHome: Boolean,
     delaySeconds: Int,
-    lastEvent: String?,
+    events: List<String>,
     canOverlay: Boolean,
     onForceHome: (Boolean) -> Unit,
     onDelay: (Int) -> Unit,
@@ -360,7 +360,7 @@ private fun BootCard(
                 }
             }
             Text(
-                text = lastBootText(lastEvent),
+                text = eventsText(events),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -377,13 +377,17 @@ private fun BootCard(
 }
 
 @Composable
-private fun lastBootText(raw: String?): String {
-    val parts = raw?.split('|')
-    if (parts == null || parts.size != 3) return stringResource(R.string.boot_none)
-    val millis = parts[1].toLongOrNull() ?: return stringResource(R.string.boot_none)
-    val time = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault()).format(Date(millis))
-    val overlay = stringResource(if (parts[2] == "true") R.string.yes else R.string.no)
-    return stringResource(R.string.boot_last, parts[0].substringAfterLast('.'), time, overlay)
+private fun eventsText(events: List<String>): String {
+    if (events.isEmpty()) return stringResource(R.string.boot_none)
+    val format = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault())
+    val lines = events.takeLast(6).map { line ->
+        val parts = line.split('|', limit = 3)
+        val time = parts.getOrNull(1)?.toLongOrNull()?.let { format.format(Date(it)) } ?: "--"
+        val what = parts.getOrNull(0).orEmpty().substringAfterLast('.')
+        val note = parts.getOrNull(2).orEmpty()
+        "$time  $what  $note".trim()
+    }
+    return stringResource(R.string.boot_log_title) + "\n" + lines.joinToString("\n")
 }
 
 @Composable

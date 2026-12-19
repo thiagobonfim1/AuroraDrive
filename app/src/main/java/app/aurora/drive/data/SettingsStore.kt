@@ -25,6 +25,7 @@ class SettingsStore(private val context: Context) {
     private val forceHomeKey = booleanPreferencesKey("force_home")
     private val forceHomeDelayKey = intPreferencesKey("force_home_delay")
     private val lastBootEventKey = stringPreferencesKey("last_boot_event")
+    private val eventLogKey = stringPreferencesKey("event_log")
 
     /** null = o usuário nunca configurou a barra (usa o padrão). */
     val dock: Flow<List<String>?> = context.dataStore.data.map { prefs ->
@@ -100,5 +101,17 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setLastBootEvent(value: String) {
         context.dataStore.edit { it[lastBootEventKey] = value }
+    }
+
+    /** Últimos avisos recebidos/tentativas ("rotulo|epochMillis|nota"), mais antigo primeiro. */
+    val eventLog: Flow<List<String>> = context.dataStore.data.map { prefs ->
+        prefs[eventLogKey]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
+    }
+
+    suspend fun appendEvent(line: String) {
+        context.dataStore.edit { prefs ->
+            val current = prefs[eventLogKey]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
+            prefs[eventLogKey] = (current + line.replace('\n', ' ')).takeLast(8).joinToString("\n")
+        }
     }
 }
