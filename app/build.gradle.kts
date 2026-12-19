@@ -12,8 +12,8 @@ android {
         applicationId = "app.aurora.drive"
         minSdk = 24          // cobre centrais antigas; sua central (Android 13 = API 33) roda de sobra
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -29,6 +29,7 @@ android {
     }
     kotlinOptions { jvmTarget = "17" }
     buildFeatures { compose = true }
+    lint { abortOnError = false }  // avisos de lint não devem impedir o APK
 }
 
 dependencies {

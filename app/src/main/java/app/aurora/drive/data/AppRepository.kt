@@ -44,6 +44,26 @@ class AppRepository(private val context: Context) {
         context.startActivity(intent)
     }
 
+    /**
+     * Abre vários apps de uma vez, na ordem dada (o último fica por cima).
+     * Usar startActivities numa única chamada evita o bloqueio do Android a apps em segundo plano.
+     */
+    fun launchAll(packageNames: List<String>) {
+        val intents = packageNames.mapNotNull { pkg ->
+            context.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        if (intents.isEmpty()) return
+        runCatching { context.startActivities(intents.toTypedArray()) }
+    }
+
+    /** true se o Aurora Drive é hoje o app de tela inicial escolhido no sistema. */
+    @Suppress("DEPRECATION")
+    fun isDefaultHome(): Boolean {
+        val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolved = context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
+        return resolved?.activityInfo?.packageName == context.packageName
+    }
+
     @Suppress("DEPRECATION")
     private fun queryLaunchables(pm: PackageManager, intent: Intent): List<ResolveInfo> =
         if (Build.VERSION.SDK_INT >= 33) {

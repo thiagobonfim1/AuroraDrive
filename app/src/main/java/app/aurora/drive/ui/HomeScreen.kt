@@ -1,6 +1,9 @@
 package app.aurora.drive.ui
 
+import android.Manifest
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -31,10 +34,30 @@ fun HomeScreen(vm: LauncherViewModel) {
     val allApps by vm.allApps.collectAsState()
     val pinned by vm.dockPackages.collectAsState()
     val homeTick by vm.homeTick.collectAsState()
+    val weather by vm.weather.collectAsState()
+    val diagnostics by vm.diagnostics.collectAsState()
+    val startupEnabled by vm.startupEnabled.collectAsState()
+    val startupSlots by vm.startupSlots.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(homeTick) { drawerOpen = false }
-    BackHandler(enabled = drawerOpen) { drawerOpen = false }
+    var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(homeTick) {
+        drawerOpen = false
+        settingsOpen = false
+    }
+    BackHandler(enabled = drawerOpen || settingsOpen) {
+        drawerOpen = false
+        settingsOpen = false
+    }
+
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { vm.onLocationResult() }
+    val requestLocation: () -> Unit = {
+        locationLauncher.launch(
+            arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+        )
+    }
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().padding(24.dp)) {
@@ -42,7 +65,12 @@ fun HomeScreen(vm: LauncherViewModel) {
                 modifier = Modifier.weight(1f).fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
             ) {
-                ClockWidget(Modifier.weight(0.4f).fillMaxHeight())
+                ClockWidget(
+                    weather = weather,
+                    hasLocation = diagnostics.locationGranted,
+                    onEnableWeather = requestLocation,
+                    modifier = Modifier.weight(0.4f).fillMaxHeight(),
+                )
                 MediaCard(
                     state = media,
                     repo = vm.media,
@@ -54,6 +82,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 apps = dock,
                 onLaunch = vm::launch,
                 onOpenDrawer = { drawerOpen = true },
+                onOpenSettings = { settingsOpen = true },
             )
         }
 
@@ -64,6 +93,21 @@ fun HomeScreen(vm: LauncherViewModel) {
                 onLaunch = { drawerOpen = false; vm.launch(it) },
                 onTogglePin = vm::toggleDock,
                 onClose = { drawerOpen = false },
+            )
+        }
+
+        if (settingsOpen) {
+            SettingsScreen(
+                diagnostics = diagnostics,
+                notificationAccess = media.hasAccess,
+                startupEnabled = startupEnabled,
+                startupSlots = startupSlots,
+                apps = allApps,
+                onStartupEnabledChange = vm::setStartupEnabled,
+                onPickStartupApp = vm::setStartupApp,
+                onRunStartupNow = vm::runStartupNow,
+                onRequestLocation = requestLocation,
+                onClose = { settingsOpen = false },
             )
         }
     }

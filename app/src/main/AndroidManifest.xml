@@ -1,11 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Permite listar os apps instalados que aparecem no launcher (sem QUERY_ALL_PACKAGES). -->
+    <!-- Clima (Open-Meteo) e localização aproximada para o clima. Ambos opcionais: o app funciona offline. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Ajuda a iniciar apps de partida (navegação/música) com mais confiabilidade. -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
     <queries>
+        <!-- Apps que aparecem no launcher. -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <!-- Para o diagnóstico "sou o launcher padrão?". -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
         </intent>
     </queries>
 
@@ -16,7 +28,6 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.AuroraDrive">
 
-        <!-- HOME + DEFAULT faz o app aparecer como opção de "tela inicial" do sistema. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
@@ -32,7 +43,6 @@
             </intent-filter>
         </activity>
 
-        <!-- Necessário para o Android liberar a leitura das sessões de mídia ativas. -->
         <service
             android:name=".service.MediaNotificationListener"
             android:exported="true"
