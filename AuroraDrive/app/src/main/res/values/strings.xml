@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurora Drive</string>
+    <string name="all_apps">Todos os apps</string>
+    <string name="drawer_hint">Toque para abrir · Segure para fixar/desafixar na barra</string>
+    <string name="close">Fechar</string>
+    <string name="nothing_playing">Nada tocando</string>
+    <string name="nothing_playing_hint">Inicie uma música em qualquer app de mídia</string>
+    <string name="grant_access">Permitir acesso à mídia</string>
+    <string name="grant_access_hint">Para mostrar a música que está tocando, libere o acesso a notificações para o Aurora Drive.</string>
+    <string name="grant_access_adb">Se a tela de ajustes não abrir, use pelo adb:\nadb shell cmd notification allow_listener app.aurora.drive/app.aurora.drive.service.MediaNotificationListener</string>
+    <string name="previous">Anterior</string>
+    <string name="play_pause">Tocar/Pausar</string>
+    <string name="next">Próxima</string>
+</resources>

@@ -1,0 +1,55 @@
+# Aurora Drive — launcher para central multimídia Android
+
+Esqueleto (v0.1) de um launcher offline-first para centrais Android automotivas.
+Alvo inicial: tela de ~9" (1024×600 ou 1280×720), Android 13. `minSdk 24`.
+
+## O que já existe
+- Tela inicial: relógio (respeita 12h/24h), cartão de mídia e barra de apps.
+- Mídia universal: título, artista, capa e controles de qualquer player (via `MediaSession`).
+- Gaveta com todos os apps; **segure um app para fixar/desafixar** na barra (salvo em DataStore).
+- Registrado como app de tela inicial (HOME) e travado em paisagem.
+- Botões grandes (≥ 72 dp) pensados para uso dirigindo.
+
+## Como rodar
+1. Abra a pasta no **Android Studio** (versão recente) e aguarde o Gradle sync.
+   O Studio baixa o Gradle sozinho; se pedir, rode `gradle wrapper` para gerar o `gradlew`.
+2. Gere o APK: `Build > Build APK(s)` (ou `./gradlew assembleDebug`).
+   Saída: `app/build/outputs/apk/debug/app-debug.apk`.
+3. Instale na central (pendrive, ou `adb connect <IP>` + `adb install -r app-debug.apk`).
+4. Aperte HOME na central e escolha **Aurora Drive** como padrão ("Sempre").
+5. Libere o acesso a notificações (para ler a música). Se a tela não abrir na sua central:
+   ```
+   adb shell cmd notification allow_listener app.aurora.drive/app.aurora.drive.service.MediaNotificationListener
+   ```
+
+## Compilar sem Android Studio (GitHub Actions)
+Suba a pasta para um repositório no GitHub. O workflow `.github/workflows/build.yml` instala JDK, Android SDK e Gradle,
+compila e publica o APK em **Actions > (última execução) > Artifacts > aurora-drive-debug-apk**.
+Se o build falhar, abra o log da execução e envie o erro para ajuste.
+
+## Testar sem a central
+Crie um emulador "Tablet" (1024×600, API 33) e instale o app nele.
+
+## Estrutura
+```
+app/src/main/java/app/aurora/drive/
+├── MainActivity.kt          # entrada (HOME), onNewIntent fecha a gaveta
+├── LauncherViewModel.kt     # estado: apps, barra fixada, mídia
+├── data/                    # AppRepository, MediaRepository, SettingsStore
+├── service/                 # MediaNotificationListener (necessário p/ mídia)
+└── ui/                      # HomeScreen, ClockWidget, MediaCard, Dock, AppDrawer, theme/
+```
+
+## Próximos passos (roadmap)
+- [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
+- [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout
+- [ ] Widgets de terceiros (`AppWidgetHost`) — ex.: widget do Google Maps
+- [ ] Mini-mapa offline (osmdroid) + atalho Waze/Maps
+- [ ] OBD-II via Bluetooth (ELM327) com medidores
+- [ ] Tela de diagnóstico: "por que não sou o launcher padrão?"
+- [ ] Modo leve automático para centrais com pouca RAM
+- [ ] Trocar para a sessão de mídia que começar a tocar (ver TODO em `MediaRepository`)
+
+## Observações
+- As versões de AGP/Kotlin/Compose no `build.gradle.kts` são fixas; atualize para as mais recentes se o Studio sugerir.
+- Sem anúncios e sem telemetria por padrão.
