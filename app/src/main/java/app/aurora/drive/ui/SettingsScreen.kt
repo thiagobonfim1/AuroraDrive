@@ -52,6 +52,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import app.aurora.drive.Diagnostics
 import app.aurora.drive.EditorUi
 import app.aurora.drive.R
@@ -87,6 +90,12 @@ fun SettingsScreen(
     editor: EditorUi,
     onStartEditor: () -> Unit,
     onStopEditor: () -> Unit,
+    forceHome: Boolean,
+    forceHomeDelay: Int,
+    lastBootEvent: String?,
+    onForceHome: (Boolean) -> Unit,
+    onForceHomeDelay: (Int) -> Unit,
+    onTestForceHome: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -153,6 +162,17 @@ fun SettingsScreen(
                 ok = diagnostics.locationGranted,
                 actionLabel = stringResource(R.string.action_allow),
                 onAction = onRequestLocation,
+            )
+
+            SectionTitle(stringResource(R.string.boot_title))
+            BootCard(
+                forceHome = forceHome,
+                delaySeconds = forceHomeDelay,
+                lastEvent = lastBootEvent,
+                canOverlay = diagnostics.canOverlay,
+                onForceHome = onForceHome,
+                onDelay = onForceHomeDelay,
+                onTest = onTestForceHome,
             )
 
             SectionTitle(stringResource(R.string.startup_title))
@@ -290,6 +310,80 @@ private fun EditorCard(editor: EditorUi, onStart: () -> Unit, onStop: () -> Unit
             }
         }
     }
+}
+
+@Composable
+private fun BootCard(
+    forceHome: Boolean,
+    delaySeconds: Int,
+    lastEvent: String?,
+    canOverlay: Boolean,
+    onForceHome: (Boolean) -> Unit,
+    onDelay: (Int) -> Unit,
+    onTest: () -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.boot_force),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 20.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Switch(checked = forceHome, onCheckedChange = onForceHome)
+            }
+            Text(
+                stringResource(R.string.boot_desc),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!canOverlay) {
+                Text(
+                    stringResource(R.string.boot_need_overlay),
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(onClick = { onDelay(delaySeconds - 1) }, modifier = Modifier.size(56.dp)) {
+                    Text("−", fontSize = 22.sp)
+                }
+                Text(
+                    stringResource(R.string.boot_delay, delaySeconds),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                OutlinedButton(onClick = { onDelay(delaySeconds + 1) }, modifier = Modifier.size(56.dp)) {
+                    Text("+", fontSize = 22.sp)
+                }
+            }
+            Text(
+                text = lastBootText(lastEvent),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            OutlinedButton(onClick = onTest, modifier = Modifier.height(56.dp)) {
+                Text(stringResource(R.string.boot_test), fontSize = 18.sp)
+            }
+            Text(
+                stringResource(R.string.boot_test_hint),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun lastBootText(raw: String?): String {
+    val parts = raw?.split('|')
+    if (parts == null || parts.size != 3) return stringResource(R.string.boot_none)
+    val millis = parts[1].toLongOrNull() ?: return stringResource(R.string.boot_none)
+    val time = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault()).format(Date(millis))
+    val overlay = stringResource(if (parts[2] == "true") R.string.yes else R.string.no)
+    return stringResource(R.string.boot_last, parts[0].substringAfterLast('.'), time, overlay)
 }
 
 @Composable

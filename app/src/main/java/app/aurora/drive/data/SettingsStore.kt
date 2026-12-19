@@ -22,6 +22,9 @@ class SettingsStore(private val context: Context) {
     private val locationKey = stringPreferencesKey("last_location")
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val accentKey = stringPreferencesKey("accent")
+    private val forceHomeKey = booleanPreferencesKey("force_home")
+    private val forceHomeDelayKey = intPreferencesKey("force_home_delay")
+    private val lastBootEventKey = stringPreferencesKey("last_boot_event")
 
     /** null = o usuário nunca configurou a barra (usa o padrão). */
     val dock: Flow<List<String>?> = context.dataStore.data.map { prefs ->
@@ -76,5 +79,26 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setAccent(value: String) {
         context.dataStore.edit { it[accentKey] = value }
+    }
+
+    /** Trazer o launcher para frente quando a central liga (padrão: ligado). */
+    val forceHome: Flow<Boolean> = context.dataStore.data.map { it[forceHomeKey] ?: true }
+
+    suspend fun setForceHome(value: Boolean) {
+        context.dataStore.edit { it[forceHomeKey] = value }
+    }
+
+    /** Segundos de espera antes de trazer o launcher para frente. */
+    val forceHomeDelay: Flow<Int> = context.dataStore.data.map { it[forceHomeDelayKey] ?: 5 }
+
+    suspend fun setForceHomeDelay(seconds: Int) {
+        context.dataStore.edit { it[forceHomeDelayKey] = seconds }
+    }
+
+    /** "acao|epochMillis|sobreporPermitido" do último aviso de partida recebido. */
+    val lastBootEvent: Flow<String?> = context.dataStore.data.map { it[lastBootEventKey] }
+
+    suspend fun setLastBootEvent(value: String) {
+        context.dataStore.edit { it[lastBootEventKey] = value }
     }
 }

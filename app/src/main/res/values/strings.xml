@@ -22,7 +22,7 @@
     <string name="diag_notification">Acesso à mídia</string>
     <string name="diag_notification_desc">Mostra título, capa e controles da música.</string>
     <string name="diag_overlay">Sobrepor outros apps</string>
-    <string name="diag_overlay_desc">Ajuda a abrir os apps de partida automaticamente.</string>
+    <string name="diag_overlay_desc">Necessária para o Aurora Drive abrir sozinho ao ligar a central e para os apps de partida.</string>
     <string name="diag_location">Localização (clima)</string>
     <string name="diag_location_desc">Usada só para buscar a temperatura da sua região.</string>
     <string name="action_set">Definir</string>
@@ -64,4 +64,17 @@
     <string name="editor_pin">PIN: %1$s</string>
     <string name="editor_error">Não foi possível iniciar o editor (porta ocupada).</string>
     <string name="editor_no_network">A central não está conectada a nenhuma rede.</string>
+
+    <!-- Abrir ao ligar -->
+    <string name="boot_title">Abrir ao ligar</string>
+    <string name="boot_force">Trazer o Aurora Drive para frente ao ligar</string>
+    <string name="boot_desc">Algumas centrais abrem o launcher original ao ligar. Esta opção traz o Aurora Drive para frente depois do tempo abaixo. Se ele aparecer cedo demais e o original cobrir, aumente o tempo.</string>
+    <string name="boot_need_overlay">Falta a permissão \"Sobrepor outros apps\" (veja Diagnóstico acima). Sem ela o Android bloqueia a abertura automática.</string>
+    <string name="boot_delay">Aguardar %1$d s antes de abrir</string>
+    <string name="boot_last">Último aviso de partida recebido: %1$s às %2$s (sobrepor outros apps: %3$s)</string>
+    <string name="boot_none">Nenhum aviso de partida recebido ainda. Reinicie a central para verificar se ela envia esse aviso.</string>
+    <string name="boot_test">Testar agora</string>
+    <string name="boot_test_hint">Toque, abra outro app e aguarde: o Aurora Drive deve voltar sozinho.</string>
+    <string name="yes">sim</string>
+    <string name="no">não</string>
 </resources>

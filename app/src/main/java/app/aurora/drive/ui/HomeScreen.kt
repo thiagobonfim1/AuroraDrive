@@ -41,6 +41,9 @@ fun HomeScreen(vm: LauncherViewModel) {
     val themeMode by vm.themeMode.collectAsState()
     val accentId by vm.accentId.collectAsState()
     val editor by vm.editor.collectAsState()
+    val forceHome by vm.forceHome.collectAsState()
+    val forceHomeDelay by vm.forceHomeDelay.collectAsState()
+    val lastBootEvent by vm.lastBootEvent.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -117,6 +120,12 @@ fun HomeScreen(vm: LauncherViewModel) {
                 editor = editor,
                 onStartEditor = vm::startEditor,
                 onStopEditor = vm::stopEditor,
+                forceHome = forceHome,
+                forceHomeDelay = forceHomeDelay,
+                lastBootEvent = lastBootEvent,
+                onForceHome = vm::setForceHome,
+                onForceHomeDelay = vm::setForceHomeDelay,
+                onTestForceHome = vm::testForceHome,
                 onClose = { settingsOpen = false },
             )
         }

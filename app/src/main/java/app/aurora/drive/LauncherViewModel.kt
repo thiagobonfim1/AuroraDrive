@@ -1,6 +1,7 @@
 package app.aurora.drive
 
 import android.app.Application
+import android.content.Intent
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -12,6 +13,7 @@ import app.aurora.drive.data.MediaRepository
 import app.aurora.drive.data.SettingsStore
 import app.aurora.drive.data.WeatherRepository
 import app.aurora.drive.data.WeatherState
+import app.aurora.drive.service.BootStartService
 import app.aurora.drive.ui.theme.ThemeMode
 import app.aurora.drive.ui.theme.isValidAccent
 import kotlinx.coroutines.delay
@@ -147,6 +149,33 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         return lat to lon
     }
 
+
+    // ---------- Abrir ao ligar ----------
+    val forceHome: StateFlow<Boolean> =
+        settings.forceHome.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    val forceHomeDelay: StateFlow<Int> =
+        settings.forceHomeDelay.stateIn(viewModelScope, SharingStarted.Eagerly, 5)
+
+    val lastBootEvent: StateFlow<String?> =
+        settings.lastBootEvent.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setForceHome(enabled: Boolean) {
+        viewModelScope.launch { settings.setForceHome(enabled) }
+    }
+
+    fun setForceHomeDelay(seconds: Int) {
+        viewModelScope.launch { settings.setForceHomeDelay(seconds.coerceIn(0, 30)) }
+    }
+
+    /** Mesmo caminho usado ao ligar: abra outro app e aguarde o launcher voltar sozinho. */
+    fun testForceHome() {
+        runCatching {
+            getApplication<Application>().startService(
+                Intent(getApplication<Application>(), BootStartService::class.java)
+            )
+        }
+    }
 
     // ---------- Aparência (tema) ----------
     val themeMode: StateFlow<ThemeMode> =

@@ -52,6 +52,11 @@ app/src/main/java/app/aurora/drive/
 - **Backup/restauração** pelo editor (arquivo JSON)
 - Widgets de terceiros (AppWidgetHost) ficam para a Fase 2B
 
+## v0.3.1 — Abrir ao ligar
+- `BootReceiver` + `BootStartService`: ao ligar a central, o Aurora Drive se traz para frente após um atraso configurável
+  (necessário em centrais que abrem o launcher original por conta própria). Exige a permissão "Sobrepor outros apps".
+- Ajustes mostra o último aviso de partida recebido, para diagnosticar centrais que não enviam BOOT_COMPLETED.
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout
