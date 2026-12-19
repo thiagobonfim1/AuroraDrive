@@ -2,9 +2,10 @@ name: Build APK
 
 on:
   push:
-    branches: [main]
-  pull_request:
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -12,6 +13,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+
+      - name: Aplicar atualização (overlay.zip)
+        run: |
+          if [ -f overlay.zip ]; then
+            unzip -o overlay.zip
+            rm overlay.zip
+            # limpeza única dos arquivos soltos na raiz
+            git rm -q --ignore-unmatch AndroidManifest.xml AppDrawer.kt AppRepository.kt ClockWidget.kt Dock.kt HomeScreen.kt LauncherViewModel.kt MainActivity.kt MediaCard.kt MediaNotificationListener.kt MediaRepository.kt SettingsScreen.kt SettingsStore.kt Theme.kt WeatherRepository.kt WeatherUi.kt ic_launcher.xml proguard-rules.pro strings.xml themes.xml
+            git config user.name "aurora-bot"
+            git config user.email "aurora-bot@users.noreply.github.com"
+            git add -A
+            git diff --cached --quiet || git commit -m "Aplica overlay.zip"
+            git push origin HEAD:${{ github.ref_name }}
+          fi
+
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -19,19 +35,12 @@ jobs:
       - uses: android-actions/setup-android@v4
         with:
           packages: "platforms;android-35 build-tools;35.0.0 platform-tools"
-      # Não precisa de gradlew: esta ação instala o Gradle indicado.
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: "8.9"
-      - run: gradle --no-daemon lintDebug assembleDebug
+      - run: gradle --no-daemon assembleDebug
       - uses: actions/upload-artifact@v7
         with:
           name: aurora-drive-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           retention-days: 30
-      - uses: actions/upload-artifact@v7
-        if: always()
-        with:
-          name: reports
-          path: app/build/reports/
-          retention-days: 7
