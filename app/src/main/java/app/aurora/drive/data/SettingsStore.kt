@@ -20,6 +20,8 @@ class SettingsStore(private val context: Context) {
     private val lastBootKey = intPreferencesKey("last_boot_count")
     private val weatherKey = stringPreferencesKey("weather_cache")
     private val locationKey = stringPreferencesKey("last_location")
+    private val themeModeKey = stringPreferencesKey("theme_mode")
+    private val accentKey = stringPreferencesKey("accent")
 
     /** null = o usuário nunca configurou a barra (usa o padrão). */
     val dock: Flow<List<String>?> = context.dataStore.data.map { prefs ->
@@ -62,5 +64,17 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setLastLocation(value: String) {
         context.dataStore.edit { it[locationKey] = value }
+    }
+
+    val themeMode: Flow<String?> = context.dataStore.data.map { it[themeModeKey] }
+
+    suspend fun setThemeMode(value: String) {
+        context.dataStore.edit { it[themeModeKey] = value }
+    }
+
+    val accent: Flow<String?> = context.dataStore.data.map { it[accentKey] }
+
+    suspend fun setAccent(value: String) {
+        context.dataStore.edit { it[accentKey] = value }
     }
 }

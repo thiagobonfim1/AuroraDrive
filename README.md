@@ -46,6 +46,12 @@ app/src/main/java/app/aurora/drive/
 - **Partida automática**: abre até 2 apps (ex.: música e navegação) a cada reinício do sistema
 - Configurações salvas (barra de apps, partida, último clima) e restauradas após reinício
 
+## Fase 2A (v0.3.0)
+- Temas: escuro, claro e **automático** (sensor de luz com histerese; sem sensor, escurece das 18h às 6h) e 6 cores de destaque
+- **Editor no celular**: servidor local protegido por PIN (Ajustes > Editor no celular); edita barra de apps, partida automática e tema
+- **Backup/restauração** pelo editor (arquivo JSON)
+- Widgets de terceiros (AppWidgetHost) ficam para a Fase 2B
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

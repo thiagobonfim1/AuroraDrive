@@ -38,6 +38,9 @@ fun HomeScreen(vm: LauncherViewModel) {
     val diagnostics by vm.diagnostics.collectAsState()
     val startupEnabled by vm.startupEnabled.collectAsState()
     val startupSlots by vm.startupSlots.collectAsState()
+    val themeMode by vm.themeMode.collectAsState()
+    val accentId by vm.accentId.collectAsState()
+    val editor by vm.editor.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -107,6 +110,13 @@ fun HomeScreen(vm: LauncherViewModel) {
                 onPickStartupApp = vm::setStartupApp,
                 onRunStartupNow = vm::runStartupNow,
                 onRequestLocation = requestLocation,
+                themeMode = themeMode,
+                accentId = accentId,
+                onThemeMode = vm::setThemeMode,
+                onAccent = vm::setAccent,
+                editor = editor,
+                onStartEditor = vm::startEditor,
+                onStopEditor = vm::stopEditor,
                 onClose = { settingsOpen = false },
             )
         }

@@ -5,8 +5,11 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import app.aurora.drive.ui.HomeScreen
 import app.aurora.drive.ui.theme.AuroraTheme
+import app.aurora.drive.ui.theme.accentColor
 
 class MainActivity : ComponentActivity() {
 
@@ -15,7 +18,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            AuroraTheme {
+            val dark by vm.isDark.collectAsState()
+            val accent by vm.accentId.collectAsState()
+            AuroraTheme(dark = dark, accent = accentColor(accent)) {
                 HomeScreen(vm)
             }
         }

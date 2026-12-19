@@ -6,10 +6,22 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.aurora.drive.data.AppEntry
 import app.aurora.drive.data.AppRepository
+import app.aurora.drive.data.EditorServer
+import app.aurora.drive.data.LightSensorMonitor
 import app.aurora.drive.data.MediaRepository
 import app.aurora.drive.data.SettingsStore
 import app.aurora.drive.data.WeatherRepository
 import app.aurora.drive.data.WeatherState
+import app.aurora.drive.ui.theme.ThemeMode
+import app.aurora.drive.ui.theme.isValidAccent
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.map
+import org.json.JSONArray
+import org.json.JSONObject
+import java.security.SecureRandom
+import java.util.Calendar
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -28,12 +40,21 @@ data class Diagnostics(
     val locationGranted: Boolean = false,
 )
 
+/** Estado do editor no celular (mostrado em Ajustes). */
+data class EditorUi(
+    val running: Boolean = false,
+    val urls: List<String> = emptyList(),
+    val pin: String = "",
+    val error: Boolean = false,
+)
+
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     private val appRepo = AppRepository(app)
     private val settings = SettingsStore(app)
     private val weatherRepo = WeatherRepository(app)
     val media = MediaRepository(app)
+    private val light = LightSensorMonitor(app)
 
     private val _allApps = MutableStateFlow<List<AppEntry>>(emptyList())
     val allApps: StateFlow<List<AppEntry>> = _allApps.asStateFlow()
@@ -126,6 +147,118 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         return lat to lon
     }
 
+
+    // ---------- Aparência (tema) ----------
+    val themeMode: StateFlow<ThemeMode> =
+        settings.themeMode.map { ThemeMode.from(it) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, ThemeMode.DARK)
+
+    val accentId: StateFlow<String> =
+        settings.accent.map { if (isValidAccent(it)) it!! else "cyan" }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, "cyan")
+
+    /** Sem sensor de luz, o modo automático cai para horário (escuro das 18h às 6h). */
+    private val clockNight: Flow<Boolean> = flow {
+        while (true) {
+            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+            emit(hour < 6 || hour >= 18)
+            delay(60_000)
+        }
+    }
+
+    val isDark: StateFlow<Boolean> =
+        combine(themeMode, light.isDark, clockNight) { mode, sensorDark, nightByClock ->
+            when (mode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.AUTO -> sensorDark ?: nightByClock
+            }
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    fun setThemeMode(mode: ThemeMode) {
+        viewModelScope.launch { settings.setThemeMode(mode.name) }
+    }
+
+    fun setAccent(id: String) {
+        if (!isValidAccent(id)) return
+        viewModelScope.launch { settings.setAccent(id) }
+    }
+
+    // ---------- Editor no celular ----------
+    private val _editor = MutableStateFlow(EditorUi())
+    val editor: StateFlow<EditorUi> = _editor.asStateFlow()
+    private var editorServer: EditorServer? = null
+    private var editorTimeout: Job? = null
+
+    fun startEditor() {
+        viewModelScope.launch {
+            stopEditorInternal()
+            val pin = (SecureRandom().nextInt(9000) + 1000).toString()
+            val server = EditorServer(
+                scope = viewModelScope,
+                pin = pin,
+                loadPage = { getApplication<Application>().assets.open("editor.html").use { it.readBytes() } },
+                getState = { buildEditorState() },
+                applyState = { raw -> applyEditorState(raw) },
+            )
+            val port = server.start(EDITOR_PORTS)
+            if (port < 0) {
+                _editor.value = EditorUi(error = true)
+                return@launch
+            }
+            editorServer = server
+            val urls = EditorServer.localAddresses().map { "http://$it:$port" }
+            _editor.value = EditorUi(running = true, urls = urls, pin = pin)
+            editorTimeout = launch {
+                delay(EDITOR_TIMEOUT_MS)
+                stopEditor()
+            }
+        }
+    }
+
+    fun stopEditor() = stopEditorInternal()
+
+    private fun stopEditorInternal() {
+        editorTimeout?.cancel()
+        editorTimeout = null
+        editorServer?.stop()
+        editorServer = null
+        _editor.value = EditorUi()
+    }
+
+    private fun buildEditorState(): String {
+        val appsJson = JSONArray()
+        allApps.value.forEach { appsJson.put(JSONObject().put("p", it.packageName).put("l", it.label)) }
+        return JSONObject()
+            .put("version", 1)
+            .put("apps", appsJson)
+            .put("dock", JSONArray(dockPackages.value))
+            .put("startupEnabled", startupEnabled.value)
+            .put("startup", JSONArray(startupSlots.value))
+            .put("themeMode", themeMode.value.name)
+            .put("accent", accentId.value)
+            .toString()
+    }
+
+    /** Aceita tanto o estado do editor quanto um arquivo de backup (mesmo formato). */
+    private suspend fun applyEditorState(raw: String): Boolean = try {
+        val o = JSONObject(raw)
+        if (o.has("dock")) {
+            val a = o.getJSONArray("dock")
+            settings.setDock(List(a.length()) { a.getString(it) }.filter { it.isNotBlank() }.take(MAX_DOCK))
+        }
+        if (o.has("startup")) {
+            val a = o.getJSONArray("startup")
+            settings.setStartupSlots(List(2) { i -> if (i < a.length()) a.optString(i, "") else "" })
+        }
+        if (o.has("startupEnabled")) settings.setStartupEnabled(o.getBoolean("startupEnabled"))
+        if (o.has("themeMode")) settings.setThemeMode(ThemeMode.from(o.getString("themeMode")).name)
+        if (o.has("accent") && isValidAccent(o.getString("accent"))) settings.setAccent(o.getString("accent"))
+        true
+    } catch (_: Exception) {
+        false
+    }
+
     // ---------- Diagnóstico ----------
     private val _diagnostics = MutableStateFlow(Diagnostics())
     val diagnostics: StateFlow<Diagnostics> = _diagnostics.asStateFlow()
@@ -139,6 +272,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     init {
+        // Liga o sensor de luz só quando o tema está em "Automático".
+        viewModelScope.launch {
+            themeMode.collect { if (it == ThemeMode.AUTO) light.start() else light.stop() }
+        }
         // Mostra o último clima salvo imediatamente (útil quando a central está sem internet).
         viewModelScope.launch {
             settings.weatherCache.first()?.let(WeatherState::decode)?.let { cached ->
@@ -180,6 +317,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     override fun onCleared() {
+        stopEditorInternal()
+        light.stop()
         media.stop()
         super.onCleared()
     }
@@ -187,6 +326,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val MAX_DOCK = 6
         private const val WEATHER_TTL_MS = 30 * 60 * 1000L
+        private const val EDITOR_TIMEOUT_MS = 10 * 60 * 1000L
+        private val EDITOR_PORTS = listOf(8080, 8765, 8899)
         private val PREFERRED_DEFAULTS = listOf(
             "com.google.android.apps.maps",
             "com.waze",

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aurora Drive — Editor</title>
+<style>
+  :root { --bg:#0b0f14; --card:#141a21; --card2:#1c242d; --fg:#e6edf3; --muted:#a9b6c3; --acc:#4dd0e1; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, sans-serif; background:var(--bg); color:var(--fg); }
+  main { max-width: 640px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 22px; margin: 8px 0 16px; }
+  h2 { font-size: 16px; color: var(--acc); margin: 0 0 12px; }
+  section { background: var(--card); border-radius: 16px; padding: 16px; margin-bottom: 16px; }
+  button, select, input[type=text], input[type=password], input[type=number] {
+    font-size: 16px; padding: 10px 14px; border-radius: 10px; border: 0; background: var(--card2); color: var(--fg);
+  }
+  button { cursor: pointer; }
+  button.primary { background: var(--acc); color: #0b0f14; font-weight: 600; }
+  button:disabled { opacity: .4; }
+  .row { display:flex; gap:8px; align-items:center; margin: 6px 0; flex-wrap: wrap; }
+  .grow { flex:1; min-width: 0; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .swatches { display:flex; gap:12px; flex-wrap:wrap; }
+  .sw { width:44px; height:44px; border-radius:50%; border:3px solid transparent; cursor:pointer; }
+  .sw.sel { border-color: #fff; }
+  .item { background: var(--card2); border-radius: 10px; padding: 8px 12px; display:flex; gap:8px; align-items:center; margin: 6px 0; }
+  .item span.name { flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .item button { padding: 6px 10px; }
+  #msg { position: sticky; bottom: 0; padding: 12px; border-radius: 12px; background: var(--card2); display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Aurora Drive — Editor</h1>
+
+  <section id="login">
+    <h2>PIN da central</h2>
+    <div class="row">
+      <input id="pin" type="number" inputmode="numeric" placeholder="PIN de 4 dígitos" class="grow">
+      <button class="primary" id="enter">Entrar</button>
+    </div>
+    <div class="muted" id="loginMsg"></div>
+  </section>
+
+  <div id="app" hidden>
+    <section>
+      <h2>Aparência</h2>
+      <div class="row">
+        <span class="muted">Modo</span>
+        <select id="mode">
+          <option value="DARK">Escuro</option>
+          <option value="LIGHT">Claro</option>
+          <option value="AUTO">Automático</option>
+        </select>
+      </div>
+      <div class="muted">Cor de destaque</div>
+      <div class="swatches" id="swatches"></div>
+    </section>
+
+    <section>
+      <h2>Barra de apps (até 6)</h2>
+      <div id="dock"></div>
+      <div class="row"><input id="filter" type="text" placeholder="Buscar app para adicionar" class="grow"></div>
+      <div id="apps"></div>
+    </section>
+
+    <section>
+      <h2>Partida automática</h2>
+      <label class="row"><input type="checkbox" id="startupOn"> <span>Abrir apps ao ligar a central</span></label>
+      <div class="row"><span class="muted">1º app</span><select id="slot0" class="grow"></select></div>
+      <div class="row"><span class="muted">2º app (fica por cima)</span><select id="slot1" class="grow"></select></div>
+    </section>
+
+    <section>
+      <h2>Backup</h2>
+      <div class="row">
+        <button id="download">Baixar backup</button>
+        <button id="restore">Restaurar backup…</button>
+        <input type="file" id="file" accept="application/json,.json" hidden>
+      </div>
+      <div class="muted">O backup guarda barra de apps, partida automática e aparência. Depois de restaurar, toque em Salvar.</div>
+    </section>
+
+    <div class="row"><button class="primary grow" id="save">Salvar na central</button></div>
+  </div>
+  <div id="msg"></div>
+</main>
+
+<script>
+var COLORS = {cyan:'#4dd0e1', amber:'#ffb74d', green:'#81c784', purple:'#ba68c8', red:'#ef5350', blue:'#64b5f6'};
+var MAX_DOCK = 6;
+var pin = '';
+var apps = [];           // [{p, l}]
+var labels = {};         // pacote -> nome
+var model = null;        // {dock, startupEnabled, startup, themeMode, accent}
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function showMsg(text, ok) {
+  var m = $('msg');
+  m.textContent = text;
+  m.style.display = 'block';
+  m.style.color = ok ? '#81c784' : '#ef9a9a';
+  setTimeout(function () { m.style.display = 'none'; }, 4000);
+}
+function url() { return '/api/state?pin=' + encodeURIComponent(pin); }
+
+function load() {
+  fetch(url()).then(function (r) {
+    if (r.status === 401) { throw new Error('PIN incorreto.'); }
+    if (r.status === 429) { throw new Error('Muitas tentativas. Aguarde 1 minuto.'); }
+    if (!r.ok) { throw new Error('Erro ' + r.status); }
+    return r.json();
+  }).then(function (s) {
+    apps = s.apps || [];
+    labels = {};
+    apps.forEach(function (a) { labels[a.p] = a.l; });
+    model = {
+      dock: s.dock || [],
+      startupEnabled: !!s.startupEnabled,
+      startup: s.startup || ['', ''],
+      themeMode: s.themeMode || 'DARK',
+      accent: s.accent || 'cyan'
+    };
+    $('login').hidden = true;
+    $('app').hidden = false;
+    renderAll();
+  }).catch(function (e) {
+    $('loginMsg').textContent = e.message || 'Não foi possível conectar.';
+  });
+}
+
+function renderAll() { renderTheme(); renderDock(); renderApps(); renderStartup(); }
+
+function renderTheme() {
+  $('mode').value = model.themeMode;
+  var box = $('swatches');
+  box.textContent = '';
+  Object.keys(COLORS).forEach(function (id) {
+    var d = el('div', 'sw' + (model.accent === id ? ' sel' : ''));
+    d.style.background = COLORS[id];
+    d.onclick = function () { model.accent = id; renderTheme(); };
+    box.appendChild(d);
+  });
+}
+
+function move(i, delta) {
+  var j = i + delta;
+  if (j < 0 || j >= model.dock.length) { return; }
+  var t = model.dock[i]; model.dock[i] = model.dock[j]; model.dock[j] = t;
+  renderDock();
+}
+
+function renderDock() {
+  var box = $('dock');
+  box.textContent = '';
+  model.dock.forEach(function (pkg, i) {
+    var row = el('div', 'item');
+    row.appendChild(el('span', 'name', labels[pkg] || pkg));
+    var up = el('button', '', '▲'); up.onclick = function () { move(i, -1); };
+    var dn = el('button', '', '▼'); dn.onclick = function () { move(i, 1); };
+    var rm = el('button', '', '✕'); rm.onclick = function () { model.dock.splice(i, 1); renderDock(); renderApps(); };
+    row.appendChild(up); row.appendChild(dn); row.appendChild(rm);
+    box.appendChild(row);
+  });
+  if (model.dock.length === 0) { box.appendChild(el('div', 'muted', 'Nenhum app fixado.')); }
+}
+
+function renderApps() {
+  var box = $('apps');
+  box.textContent = '';
+  var q = $('filter').value.toLowerCase();
+  var shown = 0;
+  apps.forEach(function (a) {
+    if (model.dock.indexOf(a.p) >= 0) { return; }
+    if (q && a.l.toLowerCase().indexOf(q) < 0) { return; }
+    if (shown >= 40) { return; }
+    shown++;
+    var row = el('div', 'item');
+    row.appendChild(el('span', 'name', a.l));
+    var add = el('button', '', '+ Adicionar');
+    add.disabled = model.dock.length >= MAX_DOCK;
+    add.onclick = function () { model.dock.push(a.p); renderDock(); renderApps(); };
+    row.appendChild(add);
+    box.appendChild(row);
+  });
+}
+
+function fillSelect(sel, current) {
+  sel.textContent = '';
+  var none = el('option', '', 'Nenhum'); none.value = ''; sel.appendChild(none);
+  apps.forEach(function (a) {
+    var o = el('option', '', a.l); o.value = a.p; sel.appendChild(o);
+  });
+  sel.value = current || '';
+}
+
+function renderStartup() {
+  $('startupOn').checked = model.startupEnabled;
+  fillSelect($('slot0'), model.startup[0]);
+  fillSelect($('slot1'), model.startup[1]);
+}
+
+function collect() {
+  return {
+    dock: model.dock,
+    startupEnabled: $('startupOn').checked,
+    startup: [$('slot0').value, $('slot1').value],
+    themeMode: $('mode').value,
+    accent: model.accent
+  };
+}
+
+$('enter').onclick = function () { pin = $('pin').value.trim(); load(); };
+$('filter').oninput = renderApps;
+$('mode').onchange = function () { model.themeMode = $('mode').value; };
+
+$('save').onclick = function () {
+  fetch(url(), { method: 'POST', body: JSON.stringify(collect()) }).then(function (r) {
+    if (!r.ok) { throw new Error('Falha ao salvar (' + r.status + ')'); }
+    showMsg('Salvo! A central já foi atualizada.', true);
+  }).catch(function (e) { showMsg(e.message, false); });
+};
+
+$('download').onclick = function () {
+  var blob = new Blob([JSON.stringify(collect(), null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'aurora-drive-backup.json';
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+};
+
+$('restore').onclick = function () { $('file').click(); };
+$('file').onchange = function () {
+  var f = $('file').files[0];
+  if (!f) { return; }
+  var reader = new FileReader();
+  reader.onload = function () {
+    try {
+      var b = JSON.parse(reader.result);
+      if (b.dock) { model.dock = b.dock.slice(0, MAX_DOCK); }
+      if (b.startup) { model.startup = b.startup; }
+      if (typeof b.startupEnabled === 'boolean') { model.startupEnabled = b.startupEnabled; }
+      if (b.themeMode) { model.themeMode = b.themeMode; }
+      if (b.accent) { model.accent = b.accent; }
+      renderAll();
+      showMsg('Backup carregado. Toque em Salvar para aplicar.', true);
+    } catch (e) { showMsg('Arquivo de backup inválido.', false); }
+  };
+  reader.readAsText(f);
+};
+</script>
+</body>
+</html>

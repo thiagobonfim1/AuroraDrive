@@ -7,8 +7,10 @@ import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,6 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -42,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -49,8 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import app.aurora.drive.Diagnostics
+import app.aurora.drive.EditorUi
 import app.aurora.drive.R
 import app.aurora.drive.data.AppEntry
+import app.aurora.drive.ui.theme.AccentOptions
+import app.aurora.drive.ui.theme.ThemeMode
 
 /** Abre uma tela do sistema; algumas centrais removem essas telas, então nunca deixa o app cair. */
 private fun Context.startSafely(intent: Intent): Boolean = try {
@@ -73,6 +80,13 @@ fun SettingsScreen(
     onPickStartupApp: (slot: Int, packageName: String?) -> Unit,
     onRunStartupNow: () -> Unit,
     onRequestLocation: () -> Unit,
+    themeMode: ThemeMode,
+    accentId: String,
+    onThemeMode: (ThemeMode) -> Unit,
+    onAccent: (String) -> Unit,
+    editor: EditorUi,
+    onStartEditor: () -> Unit,
+    onStopEditor: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -97,6 +111,12 @@ fun SettingsScreen(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            SectionTitle(stringResource(R.string.theme_title))
+            AppearanceCard(themeMode, accentId, onThemeMode, onAccent)
+
+            SectionTitle(stringResource(R.string.editor_title))
+            EditorCard(editor, onStartEditor, onStopEditor)
+
             SectionTitle(stringResource(R.string.diag_title))
 
             StatusRow(
@@ -181,6 +201,94 @@ fun SettingsScreen(
             },
             onDismiss = { pickerSlot = null },
         )
+    }
+}
+
+@Composable
+private fun AppearanceCard(
+    themeMode: ThemeMode,
+    accentId: String,
+    onThemeMode: (ThemeMode) -> Unit,
+    onAccent: (String) -> Unit,
+) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                ModeButton(R.string.theme_dark, themeMode == ThemeMode.DARK) { onThemeMode(ThemeMode.DARK) }
+                ModeButton(R.string.theme_light, themeMode == ThemeMode.LIGHT) { onThemeMode(ThemeMode.LIGHT) }
+                ModeButton(R.string.theme_auto, themeMode == ThemeMode.AUTO) { onThemeMode(ThemeMode.AUTO) }
+            }
+            Text(
+                stringResource(R.string.theme_auto_hint),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(stringResource(R.string.accent_title), fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                AccentOptions.forEach { option ->
+                    val selected = option.id == accentId
+                    Box(
+                        Modifier.size(56.dp)
+                            .clip(CircleShape)
+                            .background(option.color)
+                            .then(
+                                if (selected) Modifier.border(4.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                                else Modifier
+                            )
+                            .clickable { onAccent(option.id) }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeButton(labelRes: Int, selected: Boolean, onClick: () -> Unit) {
+    if (selected) {
+        Button(onClick = onClick, modifier = Modifier.height(56.dp)) {
+            Text(stringResource(labelRes), fontSize = 18.sp)
+        }
+    } else {
+        OutlinedButton(onClick = onClick, modifier = Modifier.height(56.dp)) {
+            Text(stringResource(labelRes), fontSize = 18.sp)
+        }
+    }
+}
+
+@Composable
+private fun EditorCard(editor: EditorUi, onStart: () -> Unit, onStop: () -> Unit) {
+    Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
+                stringResource(R.string.editor_desc),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (editor.running) {
+                if (editor.urls.isEmpty()) {
+                    Text(stringResource(R.string.editor_no_network), fontSize = 18.sp,
+                        color = MaterialTheme.colorScheme.error)
+                }
+                editor.urls.forEach { url ->
+                    Text(url, fontSize = 26.sp, color = MaterialTheme.colorScheme.primary)
+                }
+                Text(stringResource(R.string.editor_pin, editor.pin), fontSize = 32.sp,
+                    color = MaterialTheme.colorScheme.onSurface)
+                OutlinedButton(onClick = onStop, modifier = Modifier.height(56.dp)) {
+                    Text(stringResource(R.string.editor_stop), fontSize = 18.sp)
+                }
+            } else {
+                if (editor.error) {
+                    Text(stringResource(R.string.editor_error), fontSize = 16.sp,
+                        color = MaterialTheme.colorScheme.error)
+                }
+                Button(onClick = onStart, modifier = Modifier.height(56.dp)) {
+                    Text(stringResource(R.string.editor_start), fontSize = 18.sp)
+                }
+            }
+        }
     }
 }
 

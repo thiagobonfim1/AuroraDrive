@@ -47,4 +47,21 @@
     <string name="w_snow">Neve</string>
     <string name="w_storm">Tempestade</string>
     <string name="w_unknown">Clima</string>
+
+    <!-- Aparência -->
+    <string name="theme_title">Aparência</string>
+    <string name="theme_dark">Escuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="theme_auto">Automático</string>
+    <string name="theme_auto_hint">Automático usa o sensor de luz da central; se ela não tiver, escurece das 18h às 6h.</string>
+    <string name="accent_title">Cor de destaque</string>
+
+    <!-- Editor no celular -->
+    <string name="editor_title">Editor no celular</string>
+    <string name="editor_desc">Edite a barra de apps, a partida automática e o tema pelo navegador do celular. Conecte o celular na mesma rede da central (ex.: o hotspot do próprio celular), abra o endereço abaixo e digite o PIN. Desliga sozinho em 10 minutos.</string>
+    <string name="editor_start">Iniciar editor</string>
+    <string name="editor_stop">Parar editor</string>
+    <string name="editor_pin">PIN: %1$s</string>
+    <string name="editor_error">Não foi possível iniciar o editor (porta ocupada).</string>
+    <string name="editor_no_network">A central não está conectada a nenhuma rede.</string>
 </resources>
