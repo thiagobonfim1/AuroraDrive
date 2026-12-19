@@ -40,6 +40,12 @@ app/src/main/java/app/aurora/drive/
 └── ui/                      # HomeScreen, ClockWidget, MediaCard, Dock, AppDrawer, theme/
 ```
 
+## Fase 1 (v0.2.0) — concluída
+- Clima na tela inicial (Open-Meteo, sem chave; mostra o último valor salvo quando está offline)
+- Tela **Ajustes e diagnóstico**: launcher padrão, acesso à mídia, sobreposição e localização, com botão para corrigir cada um
+- **Partida automática**: abre até 2 apps (ex.: música e navegação) a cada reinício do sistema
+- Configurações salvas (barra de apps, partida, último clima) e restauradas após reinício
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

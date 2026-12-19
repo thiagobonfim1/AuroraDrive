@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aurora Drive</string>
+    <string name="all_apps">Todos os apps</string>
+    <string name="drawer_hint">Toque para abrir · Segure para fixar/desafixar na barra</string>
+    <string name="close">Fechar</string>
+    <string name="nothing_playing">Nada tocando</string>
+    <string name="nothing_playing_hint">Inicie uma música em qualquer app de mídia</string>
+    <string name="grant_access">Permitir acesso à mídia</string>
+    <string name="grant_access_hint">Para mostrar a música que está tocando, libere o acesso a notificações para o Aurora Drive.</string>
+    <string name="grant_access_adb">Se a tela de ajustes não abrir, use pelo adb:\nadb shell cmd notification allow_listener app.aurora.drive/app.aurora.drive.service.MediaNotificationListener</string>
+    <string name="previous">Anterior</string>
+    <string name="play_pause">Tocar/Pausar</string>
+    <string name="next">Próxima</string>
+
+    <!-- Ajustes -->
+    <string name="settings">Ajustes</string>
+    <string name="settings_title">Ajustes e diagnóstico</string>
+    <string name="diag_title">Diagnóstico</string>
+    <string name="diag_default_home">Launcher padrão</string>
+    <string name="diag_default_home_desc">Para abrir sozinho ao ligar a central e no botão HOME.</string>
+    <string name="diag_notification">Acesso à mídia</string>
+    <string name="diag_notification_desc">Mostra título, capa e controles da música.</string>
+    <string name="diag_overlay">Sobrepor outros apps</string>
+    <string name="diag_overlay_desc">Ajuda a abrir os apps de partida automaticamente.</string>
+    <string name="diag_location">Localização (clima)</string>
+    <string name="diag_location_desc">Usada só para buscar a temperatura da sua região.</string>
+    <string name="action_set">Definir</string>
+    <string name="action_allow">Permitir</string>
+    <string name="startup_title">Partida automática</string>
+    <string name="startup_enable">Abrir apps ao ligar a central</string>
+    <string name="startup_desc">Acontece uma vez a cada reinício do sistema. Se a sua central só \"dorme\" e não reinicia, use o botão de teste abaixo.</string>
+    <string name="startup_slot1">1º app (ex.: música)</string>
+    <string name="startup_slot2">2º app (ex.: navegação) — fica por cima</string>
+    <string name="none">Nenhum</string>
+    <string name="choose">Escolher</string>
+    <string name="run_now">Testar partida agora</string>
+
+    <!-- Clima -->
+    <string name="enable_weather">Ativar clima</string>
+    <string name="w_clear">Céu limpo</string>
+    <string name="w_partly">Parcialmente nublado</string>
+    <string name="w_cloudy">Nublado</string>
+    <string name="w_fog">Neblina</string>
+    <string name="w_drizzle">Garoa</string>
+    <string name="w_rain">Chuva</string>
+    <string name="w_snow">Neve</string>
+    <string name="w_storm">Tempestade</string>
+    <string name="w_unknown">Clima</string>
+</resources>
