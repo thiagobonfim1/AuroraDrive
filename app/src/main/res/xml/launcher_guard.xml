@@ -1,8 +1,3 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Só ouve "uma janela mudou" (para saber qual app abriu). Não lê o conteúdo da tela. -->
-<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android"
-    android:accessibilityEventTypes="typeWindowStateChanged"
-    android:accessibilityFeedbackType="feedbackGeneric"
-    android:canRetrieveWindowContent="false"
-    android:notificationTimeout="200"
-    android:description="@string/a11y_description" />
+<!-- Sem uso (guarda por Acessibilidade removida na v0.3.9). Pode ser apagado. -->
+<accessibility-service xmlns:android="http://schemas.android.com/apk/res/android" />

@@ -73,7 +73,7 @@
     <string name="boot_delay">Aguardar %1$d s antes de abrir</string>
     <string name="boot_none">Nenhum aviso recebido ainda. Desligue e ligue o carro (ou reinicie a central) e volte aqui.</string>
     <string name="boot_test">Testar agora</string>
-    <string name="boot_test_hint">Toque, vá para outro app (por exemplo, o launcher original da central) e aguarde: o Aurora Drive deve voltar sozinho em alguns segundos.</string>
+    <string name="boot_test_hint">Teste: toque, vá para qualquer outro app e aguarde; o Aurora Drive deve voltar sozinho em alguns segundos. (No uso normal ele só age quando o launcher original aparece.)</string>
     <string name="yes">sim</string>
     <string name="no">não</string>
     <string name="boot_log_title">Últimos avisos e tentativas:</string>
@@ -87,10 +87,10 @@
     <string name="report_ok">Relatório salvo.</string>
     <string name="report_error">Não foi possível salvar o relatório. Tente outro destino.</string>
     <string name="report_no_picker">Esta central não tem seletor de arquivos. Use o editor no celular e toque em \"Baixar relatório de diagnóstico\".</string>
-    <string name="diag_guard">Guarda do launcher (Acessibilidade)</string>
-    <string name="diag_guard_desc">Opcional. Detecta quando o launcher original aparece e traz o Aurora Drive de volta. Nesta central o Android costuma desativá-la ao encerrar o app; se isso acontecer, ignore esta linha e use o Acesso ao uso abaixo. Lê só o nome do app que abriu uma janela.</string>
-    <string name="a11y_label">Aurora Drive (guarda do launcher)</string>
-    <string name="a11y_description">Detecta quando o launcher original da central aparece e traz o Aurora Drive de volta. Não lê o conteúdo da tela nem o que você digita.</string>
     <string name="diag_usage">Acesso ao uso</string>
-    <string name="diag_usage_desc">Recomendado. Permite saber qual app está na frente, para trazer o Aurora Drive de volta só quando o launcher original aparecer e nunca tirar você da navegação. Lê apenas o nome do app, não o conteúdo.</string>
+    <string name="diag_usage_desc">Necessário para o launcher abrir sozinho ao ligar sem atrapalhar. Permite saber qual app está na frente, para trazer o Aurora Drive de volta só quando o launcher original aparecer, nunca por cima do instalador, dos Ajustes ou da navegação. Lê só o nome do app.</string>
+    <string name="boot_pause">Pausar por 10 min</string>
+    <string name="boot_paused">Abertura automática pausada até %1$s</string>
+    <string name="boot_resume">Retomar agora</string>
+    <string name="boot_pause_hint">Use antes de instalar uma atualização. Nos 2 minutos seguintes a uma atualização o app também se ignora sozinho.</string>
 </resources>

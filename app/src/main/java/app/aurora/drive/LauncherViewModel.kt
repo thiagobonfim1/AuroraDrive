@@ -18,7 +18,6 @@ import app.aurora.drive.data.WeatherState
 import app.aurora.drive.service.AppVisibility
 import app.aurora.drive.service.BootStartService
 import app.aurora.drive.service.ForegroundGuard
-import app.aurora.drive.service.GuardStatus
 import app.aurora.drive.service.WakeMonitorService
 import app.aurora.drive.ui.theme.ThemeMode
 import app.aurora.drive.ui.theme.isValidAccent
@@ -48,7 +47,6 @@ data class Diagnostics(
     val isDefaultHome: Boolean = false,
     val canOverlay: Boolean = false,
     val locationGranted: Boolean = false,
-    val guardEnabled: Boolean = false,
     val usageAccess: Boolean = false,
 )
 
@@ -186,6 +184,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setForceHomeDelay(seconds: Int) {
         viewModelScope.launch { settings.setForceHomeDelay(seconds.coerceIn(0, 30)) }
+    }
+
+    val pauseUntil: StateFlow<Long> =
+        settings.pauseUntil.stateIn(viewModelScope, SharingStarted.Eagerly, 0L)
+
+    /** Para instalar atualizações ou mexer em outros apps sem o launcher interferir. */
+    fun pauseAutoOpen() {
+        viewModelScope.launch { settings.setPauseUntil(System.currentTimeMillis() + 10 * 60_000L) }
+    }
+
+    fun resumeAutoOpen() {
+        viewModelScope.launch { settings.setPauseUntil(0L) }
     }
 
     /** Mesmo caminho usado ao ligar: abra outro app e aguarde o launcher voltar sozinho. */
@@ -353,7 +363,6 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             isDefaultHome = appRepo.isDefaultHome(),
             canOverlay = Settings.canDrawOverlays(getApplication<Application>()),
             locationGranted = weatherRepo.hasLocationPermission(),
-            guardEnabled = GuardStatus.isEnabled(getApplication<Application>()),
             usageAccess = ForegroundGuard.hasUsageAccess(getApplication<Application>()),
         )
     }

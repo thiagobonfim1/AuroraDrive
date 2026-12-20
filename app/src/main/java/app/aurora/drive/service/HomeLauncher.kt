@@ -38,6 +38,10 @@ object HomeLauncher {
     private const val STEP_MS = 3_000L
     private val running = AtomicBoolean(false)
 
+    /** A abertura automática pode ser pausada pelo usuário (por exemplo, para atualizar o app). */
+    suspend fun isPaused(context: Context): Boolean =
+        SettingsStore(context.applicationContext).pauseUntil.first() > System.currentTimeMillis()
+
     /**
      * Chamado quando o sistema reconecta o serviço de mídia, o que acontece logo depois que o
      * firmware encerra o app (por exemplo, ao desligar o carro) e o Android o recria sozinho.
@@ -47,25 +51,43 @@ object HomeLauncher {
         val app = context.applicationContext
         val settings = SettingsStore(app)
         if (!settings.forceHome.first()) return
-        delay(maxOf(settings.forceHomeDelay.first(), 3) * 1000L)
+        delay(maxOf(settings.forceHomeDelay.first(), 2) * 1000L)
         if (AppVisibility.resumed) {
-            settings.appendEvent("revive|${System.currentTimeMillis()}|ignorado: o launcher ja esta na frente")
+            settings.appendEvent("decisao|${System.currentTimeMillis()}|revive ignorado: o launcher ja esta na frente")
             return
         }
-        val reason = ForegroundGuard.decide(app)
-        if (reason == null) {
-            settings.appendEvent("revive|${System.currentTimeMillis()}|ignorado: nada indica que a central acabou de ligar")
-            return
-        }
-        settings.appendEvent("revive|${System.currentTimeMillis()}|$reason")
-        assertHome(app, "revive", respectIntentional = false)
+        requestFront(app, "revive", respectIntentional = false)
     }
 
     /**
-     * Garante que o Aurora Drive fique na frente depois que a central liga/acorda.
-     * Muitas centrais abrem o launcher original alguns segundos DEPOIS do nosso, cobrindo-o;
-     * por isso conferimos a cada 3 s durante 40 s e voltamos se for preciso.
-     * Cada tentativa e o resultado final vão para o log em Ajustes.
+     * Pede para trazer o launcher para frente SE fizer sentido: respeita a pausa e só age quando o
+     * launcher original está na frente (com Acesso ao uso) ou quando o Aurora estava na frente ao ser
+     * encerrado (sem Acesso ao uso). Nunca tira o usuário de um app que ele abriu.
+     */
+    suspend fun requestFront(context: Context, reason: String, respectIntentional: Boolean = true) {
+        val app = context.applicationContext
+        val settings = SettingsStore(app)
+        if (isPaused(app)) {
+            settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason ignorado: abertura automatica pausada")
+            return
+        }
+        if (ForegroundGuard.recentlyUpdated(app)) {
+            settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason ignorado: o app acabou de ser instalado/atualizado")
+            return
+        }
+        val why = ForegroundGuard.decide(app)
+        if (why == null) {
+            settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason ignorado: nada indica que a central acabou de ligar")
+            return
+        }
+        settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason: $why")
+        assertHome(app, reason, respectIntentional)
+    }
+
+    /**
+     * Traz o Aurora Drive para frente e vigia por 40 s. Com "Acesso ao uso", só insiste se o app na
+     * frente for o launcher original; se for outro app (instalador, Waze, Ajustes...), desiste.
+     * Sem esse acesso, não insiste depois da primeira tentativa.
      */
     suspend fun assertHome(context: Context, reason: String, respectIntentional: Boolean = true) {
         if (!running.compareAndSet(false, true)) return
@@ -76,15 +98,29 @@ object HomeLauncher {
             val end = SystemClock.elapsedRealtime() + WATCH_MS
             var attempts = 0
             while (SystemClock.elapsedRealtime() < end) {
+                if (isPaused(app)) {
+                    settings.appendEvent("vigilancia|${System.currentTimeMillis()}|parou: abertura automatica pausada")
+                    return
+                }
                 if (respectIntentional && AppVisibility.intentionalAway) {
                     settings.appendEvent("vigilancia|${System.currentTimeMillis()}|parou: outro app foi aberto pelo launcher")
                     return
                 }
                 if (!AppVisibility.resumed) {
+                    if (attempts > 0) {
+                        if (!ForegroundGuard.hasUsageAccess(app)) {
+                            settings.appendEvent("vigilancia|${System.currentTimeMillis()}|parou: sem Acesso ao uso, nao insisto")
+                            return
+                        }
+                        val top = ForegroundGuard.topPackage(app)
+                        if (top == null || top !in ForegroundGuard.homePackages(app)) {
+                            settings.appendEvent("vigilancia|${System.currentTimeMillis()}|parou: outro app na frente (${top ?: "?"})")
+                            return
+                        }
+                    }
                     attempts++
                     // Tentativas pares usam uma janela invisível de 1 px (permitida pela permissão de
-                    // sobreposição), que costuma liberar a abertura a partir do segundo plano. As
-                    // ímpares abrem direto; assim o log mostra qual método funciona nesta central.
+                    // sobreposição); as ímpares abrem direto. O log mostra qual método funciona.
                     val anchor = if (attempts % 2 == 0) addAnchor(app) else null
                     val intent = Intent(app, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)

@@ -77,6 +77,13 @@ object ForegroundGuard {
             .toSet()
     }
 
+    /** true se o app foi instalado/atualizado há pouco (o processo "renasce" por causa da atualização). */
+    @Suppress("DEPRECATION")
+    fun recentlyUpdated(context: Context, withinMillis: Long = 120_000L): Boolean = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        System.currentTimeMillis() - info.lastUpdateTime < withinMillis
+    }.getOrDefault(false)
+
     /** Motivo para trazer o launcher de volta, ou null para não fazer nada. */
     fun decide(context: Context): String? {
         if (hasUsageAccess(context)) {

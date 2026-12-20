@@ -105,6 +105,9 @@ fun SettingsScreen(
     onForceHome: (Boolean) -> Unit,
     onForceHomeDelay: (Int) -> Unit,
     onTestForceHome: () -> Unit,
+    pauseUntil: Long,
+    onPauseAuto: () -> Unit,
+    onResumeAuto: () -> Unit,
     onClose: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -196,14 +199,6 @@ fun SettingsScreen(
                 }
             }
             StatusRow(
-                label = stringResource(R.string.diag_guard),
-                description = stringResource(R.string.diag_guard_desc),
-                ok = diagnostics.guardEnabled,
-                actionLabel = stringResource(R.string.action_allow),
-            ) {
-                context.startSafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-            }
-            StatusRow(
                 label = stringResource(R.string.diag_location),
                 description = stringResource(R.string.diag_location_desc),
                 ok = diagnostics.locationGranted,
@@ -220,6 +215,9 @@ fun SettingsScreen(
                 onForceHome = onForceHome,
                 onDelay = onForceHomeDelay,
                 onTest = onTestForceHome,
+                pauseUntil = pauseUntil,
+                onPause = onPauseAuto,
+                onResumeAuto = onResumeAuto,
             )
 
             SectionTitle(stringResource(R.string.report_title))
@@ -401,6 +399,9 @@ private fun BootCard(
     onForceHome: (Boolean) -> Unit,
     onDelay: (Int) -> Unit,
     onTest: () -> Unit,
+    pauseUntil: Long,
+    onPause: () -> Unit,
+    onResumeAuto: () -> Unit,
 ) {
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -441,6 +442,26 @@ private fun BootCard(
             }
             Text(
                 text = eventsText(events),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (pauseUntil > System.currentTimeMillis()) {
+                val until = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(pauseUntil))
+                Text(
+                    stringResource(R.string.boot_paused, until),
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                OutlinedButton(onClick = onResumeAuto, modifier = Modifier.height(56.dp)) {
+                    Text(stringResource(R.string.boot_resume), fontSize = 18.sp)
+                }
+            } else {
+                OutlinedButton(onClick = onPause, modifier = Modifier.height(56.dp)) {
+                    Text(stringResource(R.string.boot_pause), fontSize = 18.sp)
+                }
+            }
+            Text(
+                stringResource(R.string.boot_pause_hint),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -28,11 +28,12 @@ class BootStartService : Service() {
             val delaySeconds = SettingsStore(applicationContext).forceHomeDelay.first().coerceIn(0, 30)
             delay(delaySeconds * 1000L)
             val isTest = intent?.getBooleanExtra(EXTRA_TEST, false) == true
-            HomeLauncher.assertHome(
-                applicationContext,
-                if (isTest) "teste" else "partida",
-                respectIntentional = !isTest,
-            )
+            if (isTest) {
+                // Teste manual: ignora a decisão automática para você poder ver o launcher voltar.
+                HomeLauncher.assertHome(applicationContext, "teste", respectIntentional = false)
+            } else {
+                HomeLauncher.requestFront(applicationContext, "partida")
+            }
             stopSelf(startId)
         }
         return START_NOT_STICKY

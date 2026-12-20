@@ -45,6 +45,7 @@ fun HomeScreen(vm: LauncherViewModel) {
     val forceHomeDelay by vm.forceHomeDelay.collectAsState()
     val eventLog by vm.eventLog.collectAsState()
     val exportStatus by vm.exportStatus.collectAsState()
+    val pauseUntil by vm.pauseUntil.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -131,6 +132,9 @@ fun HomeScreen(vm: LauncherViewModel) {
                 onForceHome = vm::setForceHome,
                 onForceHomeDelay = vm::setForceHomeDelay,
                 onTestForceHome = vm::testForceHome,
+                pauseUntil = pauseUntil,
+                onPauseAuto = vm::pauseAutoOpen,
+                onResumeAuto = vm::resumeAutoOpen,
                 onClose = { settingsOpen = false },
             )
         }

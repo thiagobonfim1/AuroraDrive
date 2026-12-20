@@ -4,6 +4,8 @@ import android.content.Context
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
@@ -26,6 +28,7 @@ class SettingsStore(private val context: Context) {
     private val forceHomeDelayKey = intPreferencesKey("force_home_delay")
     private val lastBootEventKey = stringPreferencesKey("last_boot_event")
     private val eventLogKey = stringPreferencesKey("event_log")
+    private val pauseUntilKey = longPreferencesKey("pause_until")
 
     /** null = o usuário nunca configurou a barra (usa o padrão). */
     val dock: Flow<List<String>?> = context.dataStore.data.map { prefs ->
@@ -113,5 +116,12 @@ class SettingsStore(private val context: Context) {
             val current = prefs[eventLogKey]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
             prefs[eventLogKey] = (current + line.replace('\n', ' ')).takeLast(30).joinToString("\n")
         }
+    }
+
+    /** Até quando a abertura automática está pausada pelo usuário (millis; 0 = não pausada). */
+    val pauseUntil: Flow<Long> = context.dataStore.data.map { it[pauseUntilKey] ?: 0L }
+
+    suspend fun setPauseUntil(value: Long) {
+        context.dataStore.edit { it[pauseUntilKey] = value }
     }
 }

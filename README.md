@@ -75,7 +75,7 @@ app/src/main/java/app/aurora/drive/
   para um destino escolhido; também pode ser baixado pelo editor no celular.
 - Cada tentativa de trazer o launcher para frente agora registra `visivel=sim/nao`; as pares usam uma janela invisível de 1 px.
 
-## v0.3.6 — Guarda do launcher (acessibilidade, opcional)
+## v0.3.6 — Guarda do launcher (acessibilidade) — REMOVIDA na v0.3.9
 - Serviço de acessibilidade que o próprio Android inicia e reinicia; ao ver uma janela do launcher original (HOME de outro pacote),
   traz o Aurora Drive de volta. Só lê o nome do app dono da janela (sem acesso ao conteúdo da tela).
 - Log registra reconexões do serviço de mídia e da guarda.
@@ -88,6 +88,12 @@ app/src/main/java/app/aurora/drive/
 
 ## v0.3.8
 - Declara `PACKAGE_USAGE_STATS` no manifest; sem isso o app não aparece em Configurações > Acesso ao uso.
+
+## v0.3.9
+- Modo estrito: com "Acesso ao uso", o launcher só volta quando o app na frente é o launcher ORIGINAL (nunca por cima do instalador, Ajustes etc.).
+  Sem a permissão: só a primeira tentativa (não insiste).
+- Ignora o "renascimento" do processo logo após uma atualização do app e ganhou o botão "Pausar por 10 min".
+- Guarda por Acessibilidade removida (o Android a desativava a cada encerramento do app).
 
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário

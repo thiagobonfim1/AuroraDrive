@@ -12,7 +12,6 @@ import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
 import app.aurora.drive.service.AppState
 import app.aurora.drive.service.ForegroundGuard
-import app.aurora.drive.service.GuardStatus
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -62,7 +61,6 @@ object DiagnosticReport {
         line("Sobrepor outros apps: ${Settings.canDrawOverlays(context)}")
         line("Acesso a notificações (mídia): " +
             "${NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)}")
-        line("Guarda de acessibilidade ativa: ${GuardStatus.isEnabled(context)}")
         line("Acesso ao uso (detectar app na frente): ${ForegroundGuard.hasUsageAccess(context)}")
         line("App na frente agora (precisa de acesso ao uso): ${runCatching { ForegroundGuard.topPackage(context) }.getOrNull() ?: "?"}")
         line("Aurora estava na frente quando foi encerrado (último estado salvo): ${AppState.wasTop(context)}")
