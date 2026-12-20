@@ -183,6 +183,19 @@ fun SettingsScreen(
                 )
             }
             StatusRow(
+                label = stringResource(R.string.diag_usage),
+                description = stringResource(R.string.diag_usage_desc),
+                ok = diagnostics.usageAccess,
+                actionLabel = stringResource(R.string.action_allow),
+            ) {
+                if (!context.startSafely(
+                        Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, Uri.parse("package:${context.packageName}"))
+                    )
+                ) {
+                    context.startSafely(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                }
+            }
+            StatusRow(
                 label = stringResource(R.string.diag_guard),
                 description = stringResource(R.string.diag_guard_desc),
                 ok = diagnostics.guardEnabled,

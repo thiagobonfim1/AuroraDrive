@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.viewModels
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import app.aurora.drive.service.AppState
 import app.aurora.drive.service.AppVisibility
 import app.aurora.drive.ui.HomeScreen
 import app.aurora.drive.ui.theme.AuroraTheme
@@ -30,11 +31,13 @@ class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
         AppVisibility.resumed = true
+        AppState.setTop(this, true)
         vm.onResume()
     }
 
     override fun onPause() {
         AppVisibility.resumed = false
+        AppState.onPaused(this)
         super.onPause()
     }
 

@@ -11,6 +11,7 @@ import android.view.WindowManager
 import app.aurora.drive.MainActivity
 import app.aurora.drive.data.SettingsStore
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** Marcado pelo app; permite saber se o launcher está na frente e se o usuário se afastou de propósito. */
@@ -36,6 +37,29 @@ object HomeLauncher {
     private const val WATCH_MS = 40_000L
     private const val STEP_MS = 3_000L
     private val running = AtomicBoolean(false)
+
+    /**
+     * Chamado quando o sistema reconecta o serviço de mídia, o que acontece logo depois que o
+     * firmware encerra o app (por exemplo, ao desligar o carro) e o Android o recria sozinho.
+     * Se o usuário abriu o app, ele já estará visível e nada é feito.
+     */
+    suspend fun onSystemRevived(context: Context) {
+        val app = context.applicationContext
+        val settings = SettingsStore(app)
+        if (!settings.forceHome.first()) return
+        delay(maxOf(settings.forceHomeDelay.first(), 3) * 1000L)
+        if (AppVisibility.resumed) {
+            settings.appendEvent("revive|${System.currentTimeMillis()}|ignorado: o launcher ja esta na frente")
+            return
+        }
+        val reason = ForegroundGuard.decide(app)
+        if (reason == null) {
+            settings.appendEvent("revive|${System.currentTimeMillis()}|ignorado: nada indica que a central acabou de ligar")
+            return
+        }
+        settings.appendEvent("revive|${System.currentTimeMillis()}|$reason")
+        assertHome(app, "revive", respectIntentional = false)
+    }
 
     /**
      * Garante que o Aurora Drive fique na frente depois que a central liga/acorda.

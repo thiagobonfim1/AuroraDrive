@@ -88,7 +88,9 @@
     <string name="report_error">Não foi possível salvar o relatório. Tente outro destino.</string>
     <string name="report_no_picker">Esta central não tem seletor de arquivos. Use o editor no celular e toque em \"Baixar relatório de diagnóstico\".</string>
     <string name="diag_guard">Guarda do launcher (Acessibilidade)</string>
-    <string name="diag_guard_desc">Resolve centrais que abrem o launcher original por conta própria. Detecta quando ele aparece e traz o Aurora Drive de volta. Lê só o nome do app que abriu uma janela, nunca o conteúdo da tela. Ative \"Aurora Drive\" na tela que abrir.</string>
+    <string name="diag_guard_desc">Opcional. Detecta quando o launcher original aparece e traz o Aurora Drive de volta. Nesta central o Android costuma desativá-la ao encerrar o app; se isso acontecer, ignore esta linha e use o Acesso ao uso abaixo. Lê só o nome do app que abriu uma janela.</string>
     <string name="a11y_label">Aurora Drive (guarda do launcher)</string>
     <string name="a11y_description">Detecta quando o launcher original da central aparece e traz o Aurora Drive de volta. Não lê o conteúdo da tela nem o que você digita.</string>
+    <string name="diag_usage">Acesso ao uso</string>
+    <string name="diag_usage_desc">Recomendado. Permite saber qual app está na frente, para trazer o Aurora Drive de volta só quando o launcher original aparecer e nunca tirar você da navegação. Lê apenas o nome do app, não o conteúdo.</string>
 </resources>

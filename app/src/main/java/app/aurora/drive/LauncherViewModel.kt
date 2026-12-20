@@ -17,6 +17,7 @@ import app.aurora.drive.data.WeatherRepository
 import app.aurora.drive.data.WeatherState
 import app.aurora.drive.service.AppVisibility
 import app.aurora.drive.service.BootStartService
+import app.aurora.drive.service.ForegroundGuard
 import app.aurora.drive.service.GuardStatus
 import app.aurora.drive.service.WakeMonitorService
 import app.aurora.drive.ui.theme.ThemeMode
@@ -48,6 +49,7 @@ data class Diagnostics(
     val canOverlay: Boolean = false,
     val locationGranted: Boolean = false,
     val guardEnabled: Boolean = false,
+    val usageAccess: Boolean = false,
 )
 
 /** Estado do editor no celular (mostrado em Ajustes). */
@@ -352,6 +354,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             canOverlay = Settings.canDrawOverlays(getApplication<Application>()),
             locationGranted = weatherRepo.hasLocationPermission(),
             guardEnabled = GuardStatus.isEnabled(getApplication<Application>()),
+            usageAccess = ForegroundGuard.hasUsageAccess(getApplication<Application>()),
         )
     }
 

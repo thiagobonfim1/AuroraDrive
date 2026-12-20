@@ -80,6 +80,12 @@ app/src/main/java/app/aurora/drive/
   traz o Aurora Drive de volta. Só lê o nome do app dono da janela (sem acesso ao conteúdo da tela).
 - Log registra reconexões do serviço de mídia e da guarda.
 
+## v0.3.7 — Gancho pelo serviço de mídia
+- O serviço de acesso a notificações (mídia) é religado pelo sistema assim que o firmware encerra o app. `onListenerConnected`
+  agora decide se o launcher deve voltar para frente: com "Acesso ao uso" liberado, só quando o launcher original estiver na frente;
+  sem ele, quando o Aurora estava na frente ao ser encerrado.
+- O serviço de Acessibilidade continua opcional (o Android o desativa a cada encerramento nesta central).
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout
