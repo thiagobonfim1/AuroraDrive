@@ -25,6 +25,10 @@ object AppVisibility {
      */
     @Volatile
     var intentionalAway: Boolean = false
+
+    /** Momento (millis) do último app aberto pelo usuário a partir do launcher. */
+    @Volatile
+    var lastUserLaunch: Long = 0L
 }
 
 object HomeLauncher {

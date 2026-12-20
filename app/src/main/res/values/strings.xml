@@ -87,4 +87,8 @@
     <string name="report_ok">Relatório salvo.</string>
     <string name="report_error">Não foi possível salvar o relatório. Tente outro destino.</string>
     <string name="report_no_picker">Esta central não tem seletor de arquivos. Use o editor no celular e toque em \"Baixar relatório de diagnóstico\".</string>
+    <string name="diag_guard">Guarda do launcher (Acessibilidade)</string>
+    <string name="diag_guard_desc">Resolve centrais que abrem o launcher original por conta própria. Detecta quando ele aparece e traz o Aurora Drive de volta. Lê só o nome do app que abriu uma janela, nunca o conteúdo da tela. Ative \"Aurora Drive\" na tela que abrir.</string>
+    <string name="a11y_label">Aurora Drive (guarda do launcher)</string>
+    <string name="a11y_description">Detecta quando o launcher original da central aparece e traz o Aurora Drive de volta. Não lê o conteúdo da tela nem o que você digita.</string>
 </resources>

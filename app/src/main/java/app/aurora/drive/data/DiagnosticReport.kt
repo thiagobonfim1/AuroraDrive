@@ -10,6 +10,7 @@ import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
 import androidx.core.app.NotificationManagerCompat
+import app.aurora.drive.service.GuardStatus
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -59,6 +60,7 @@ object DiagnosticReport {
         line("Sobrepor outros apps: ${Settings.canDrawOverlays(context)}")
         line("Acesso a notificações (mídia): " +
             "${NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName)}")
+        line("Guarda de acessibilidade ativa: ${GuardStatus.isEnabled(context)}")
         val power = context.getSystemService(PowerManager::class.java)
         line("Ignorando otimização de bateria: ${runCatching { power?.isIgnoringBatteryOptimizations(context.packageName) }.getOrNull()}")
         if (Build.VERSION.SDK_INT >= 28) {

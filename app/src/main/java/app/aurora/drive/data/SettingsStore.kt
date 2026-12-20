@@ -111,7 +111,7 @@ class SettingsStore(private val context: Context) {
     suspend fun appendEvent(line: String) {
         context.dataStore.edit { prefs ->
             val current = prefs[eventLogKey]?.split('\n')?.filter { it.isNotBlank() } ?: emptyList()
-            prefs[eventLogKey] = (current + line.replace('\n', ' ')).takeLast(14).joinToString("\n")
+            prefs[eventLogKey] = (current + line.replace('\n', ' ')).takeLast(30).joinToString("\n")
         }
     }
 }

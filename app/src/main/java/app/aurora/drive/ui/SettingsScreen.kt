@@ -183,6 +183,14 @@ fun SettingsScreen(
                 )
             }
             StatusRow(
+                label = stringResource(R.string.diag_guard),
+                description = stringResource(R.string.diag_guard_desc),
+                ok = diagnostics.guardEnabled,
+                actionLabel = stringResource(R.string.action_allow),
+            ) {
+                context.startSafely(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            }
+            StatusRow(
                 label = stringResource(R.string.diag_location),
                 description = stringResource(R.string.diag_location_desc),
                 ok = diagnostics.locationGranted,
