@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <!-- Clima (Open-Meteo) e localização aproximada para o clima. Ambos opcionais: o app funciona offline. -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -9,6 +10,11 @@
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- Para o launcher se trazer para frente quando a central liga. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Permissão especial: o app só aparece em Configurações > Acesso ao uso se a declarar.
+         Usada apenas para saber o NOME do app na frente (nunca o conteúdo). -->
+    <uses-permission
+        android:name="android.permission.PACKAGE_USAGE_STATS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Serviço que fica ouvindo quando a central acorda (liga a tela / liga o carro). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

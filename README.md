@@ -86,6 +86,9 @@ app/src/main/java/app/aurora/drive/
   sem ele, quando o Aurora estava na frente ao ser encerrado.
 - O serviço de Acessibilidade continua opcional (o Android o desativa a cada encerramento nesta central).
 
+## v0.3.8
+- Declara `PACKAGE_USAGE_STATS` no manifest; sem isso o app não aparece em Configurações > Acesso ao uso.
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout
