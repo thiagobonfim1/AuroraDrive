@@ -93,6 +93,7 @@ fun SettingsScreen(
     forceHome: Boolean,
     forceHomeDelay: Int,
     events: List<String>,
+    versionText: String,
     onForceHome: (Boolean) -> Unit,
     onForceHomeDelay: (Int) -> Unit,
     onTestForceHome: () -> Unit,
@@ -127,6 +128,11 @@ fun SettingsScreen(
             EditorCard(editor, onStartEditor, onStopEditor)
 
             SectionTitle(stringResource(R.string.diag_title))
+            Text(
+                stringResource(R.string.version_label, versionText),
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
 
             StatusRow(
                 label = stringResource(R.string.diag_default_home),

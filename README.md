@@ -61,6 +61,11 @@ app/src/main/java/app/aurora/drive/
 - `WakeMonitorService` (serviço em primeiro plano): escuta tela ligada, energia conectada e avisos de quickboot e traz o launcher para frente.
 - Log em Ajustes com cada aviso recebido e o resultado de cada tentativa (`visivel=sim/nao`), para ajustar por modelo de central.
 
+## v0.3.3 — Vigilância ao ligar/acordar
+- Depois de um aviso de partida/despertar, o launcher confere a cada 3 s por 40 s se está na frente e volta se o launcher original da central o cobrir
+  (para se o usuário abrir outro app pelo launcher ou se a partida automática abrir apps).
+- Ajustes > Diagnóstico mostra a versão instalada e quando foi instalada.
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

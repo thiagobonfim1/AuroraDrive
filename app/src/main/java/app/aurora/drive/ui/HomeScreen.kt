@@ -123,6 +123,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 forceHome = forceHome,
                 forceHomeDelay = forceHomeDelay,
                 events = eventLog,
+                versionText = vm.versionText,
                 onForceHome = vm::setForceHome,
                 onForceHomeDelay = vm::setForceHomeDelay,
                 onTestForceHome = vm::testForceHome,

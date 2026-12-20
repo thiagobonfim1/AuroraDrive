@@ -13,6 +13,7 @@ import app.aurora.drive.data.MediaRepository
 import app.aurora.drive.data.SettingsStore
 import app.aurora.drive.data.WeatherRepository
 import app.aurora.drive.data.WeatherState
+import app.aurora.drive.service.AppVisibility
 import app.aurora.drive.service.BootStartService
 import app.aurora.drive.service.WakeMonitorService
 import app.aurora.drive.ui.theme.ThemeMode
@@ -59,6 +60,9 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val media = MediaRepository(app)
     private val light = LightSensorMonitor(app)
 
+    /** Versão instalada, para conferir se a atualização foi aplicada. */
+    val versionText: String = runCatching { appRepo.installedVersion() }.getOrDefault("?")
+
     private val _allApps = MutableStateFlow<List<AppEntry>>(emptyList())
     val allApps: StateFlow<List<AppEntry>> = _allApps.asStateFlow()
 
@@ -95,7 +99,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun runStartupNow() = appRepo.launchAll(startupSlots.value.filter { it.isNotBlank() })
+    fun runStartupNow() {
+        // Os apps de partida cobrem o launcher de propósito: a vigilância não deve trazê-lo de volta.
+        AppVisibility.intentionalAway = true
+        appRepo.launchAll(startupSlots.value.filter { it.isNotBlank() })
+    }
 
     /**
      * Roda uma vez por reinício do sistema (contador de boot do Android).
@@ -175,6 +183,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         runCatching {
             getApplication<Application>().startService(
                 Intent(getApplication<Application>(), BootStartService::class.java)
+                    .putExtra(BootStartService.EXTRA_TEST, true)
             )
         }
     }
@@ -329,7 +338,10 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onHomePressed() = _homeTick.update { it + 1 }
 
-    fun launch(packageName: String) = appRepo.launch(packageName)
+    fun launch(packageName: String) {
+        AppVisibility.intentionalAway = true
+        appRepo.launch(packageName)
+    }
 
     fun toggleDock(packageName: String) {
         viewModelScope.launch {

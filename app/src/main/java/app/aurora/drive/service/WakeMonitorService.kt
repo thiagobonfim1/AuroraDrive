@@ -68,7 +68,7 @@ class WakeMonitorService : Service() {
             if (now - lastTrigger < DEBOUNCE_MS) return@launch
             lastTrigger = now
             delay(settings.forceHomeDelay.first().coerceIn(0, 30) * 1000L)
-            HomeLauncher.bringToFront(applicationContext, "evento ${action.substringAfterLast('.')}")
+            HomeLauncher.assertHome(applicationContext, "evento ${action.substringAfterLast('.')}")
         }
     }
 

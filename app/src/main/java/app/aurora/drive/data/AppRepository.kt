@@ -7,9 +7,13 @@ import android.content.pm.ResolveInfo
 import android.os.Build
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.core.content.pm.PackageInfoCompat
 import androidx.core.graphics.drawable.toBitmap
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class AppEntry(
     val packageName: String,
@@ -62,6 +66,20 @@ class AppRepository(private val context: Context) {
         val home = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
         val resolved = context.packageManager.resolveActivity(home, PackageManager.MATCH_DEFAULT_ONLY)
         return resolved?.activityInfo?.packageName == context.packageName
+    }
+
+    /** Ex.: "0.3.3 (7) — 19/12/2026 20:15" (versão, código e quando foi instalada/atualizada). */
+    @Suppress("DEPRECATION")
+    fun installedVersion(): String {
+        val pm = context.packageManager
+        val info = if (Build.VERSION.SDK_INT >= 33) {
+            pm.getPackageInfo(context.packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            pm.getPackageInfo(context.packageName, 0)
+        }
+        val code = PackageInfoCompat.getLongVersionCode(info)
+        val time = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(info.lastUpdateTime))
+        return "${info.versionName} ($code) — $time"
     }
 
     @Suppress("DEPRECATION")

@@ -27,7 +27,12 @@ class BootStartService : Service() {
         scope.launch {
             val delaySeconds = SettingsStore(applicationContext).forceHomeDelay.first().coerceIn(0, 30)
             delay(delaySeconds * 1000L)
-            HomeLauncher.bringToFront(applicationContext, "partida")
+            val isTest = intent?.getBooleanExtra(EXTRA_TEST, false) == true
+            HomeLauncher.assertHome(
+                applicationContext,
+                if (isTest) "teste" else "partida",
+                respectIntentional = !isTest,
+            )
             stopSelf(startId)
         }
         return START_NOT_STICKY
@@ -36,5 +41,9 @@ class BootStartService : Service() {
     override fun onDestroy() {
         scope.cancel()
         super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_TEST = "test"
     }
 }
