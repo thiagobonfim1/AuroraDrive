@@ -70,6 +70,11 @@ app/src/main/java/app/aurora/drive/
 - Log registra quando o processo do app nasce ("processo ... iniciado") e Ajustes mostra há quanto tempo a central está ligada
   e há quanto tempo o Aurora Drive está em execução (indica se o firmware encerrou o app).
 
+## v0.3.5 — Relatório de diagnóstico
+- Ajustes > Relatório de diagnóstico: exporta um .txt (dispositivo, permissões, launchers HOME do sistema, configuração, log completo e apps instalados)
+  para um destino escolhido; também pode ser baixado pelo editor no celular.
+- Cada tentativa de trazer o launcher para frente agora registra `visivel=sim/nao`; as pares usam uma janela invisível de 1 px.
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

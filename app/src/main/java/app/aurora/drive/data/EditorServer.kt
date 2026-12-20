@@ -25,6 +25,7 @@ class EditorServer(
     private val pin: String,
     private val loadPage: () -> ByteArray,
     private val getState: () -> String,
+    private val getReport: () -> String,
     private val applyState: suspend (String) -> Boolean,
 ) {
     private enum class PinResult { OK, WRONG, LOCKED }
@@ -91,6 +92,14 @@ class EditorServer(
             when {
                 method == "GET" && path == "/" ->
                     respond(out, 200, "OK", "text/html; charset=utf-8", loadPage())
+
+                path == "/api/report" -> when (checkPin(query)) {
+                    PinResult.LOCKED -> respondText(out, 429, "Too Many Requests", "{\"error\":\"locked\"}")
+                    PinResult.WRONG -> respondText(out, 401, "Unauthorized", "{\"error\":\"pin\"}")
+                    PinResult.OK -> respond(
+                        out, 200, "OK", "text/plain; charset=utf-8", getReport().toByteArray(Charsets.UTF_8)
+                    )
+                }
 
                 path == "/api/state" -> when (checkPin(query)) {
                     PinResult.LOCKED -> respondText(out, 429, "Too Many Requests", "{\"error\":\"locked\"}")

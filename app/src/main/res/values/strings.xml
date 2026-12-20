@@ -81,4 +81,10 @@
     <string name="notif_text">Aguardando a central ligar para abrir o launcher</string>
     <string name="version_label">Versão instalada: %1$s</string>
     <string name="uptime_label">Central ligada há %1$s · Aurora Drive em execução há %2$s</string>
+    <string name="report_title">Relatório de diagnóstico</string>
+    <string name="report_desc">Salva um arquivo de texto com dados do aparelho, permissões, configurações e o log completo, para análise. Escolha onde salvar (pendrive ou memória da central).</string>
+    <string name="report_export">Exportar relatório…</string>
+    <string name="report_ok">Relatório salvo.</string>
+    <string name="report_error">Não foi possível salvar o relatório. Tente outro destino.</string>
+    <string name="report_no_picker">Esta central não tem seletor de arquivos. Use o editor no celular e toque em \"Baixar relatório de diagnóstico\".</string>
 </resources>

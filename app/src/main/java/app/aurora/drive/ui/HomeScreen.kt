@@ -44,6 +44,7 @@ fun HomeScreen(vm: LauncherViewModel) {
     val forceHome by vm.forceHome.collectAsState()
     val forceHomeDelay by vm.forceHomeDelay.collectAsState()
     val eventLog by vm.eventLog.collectAsState()
+    val exportStatus by vm.exportStatus.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -124,6 +125,9 @@ fun HomeScreen(vm: LauncherViewModel) {
                 forceHomeDelay = forceHomeDelay,
                 events = eventLog,
                 versionText = vm.versionText,
+                exportStatus = exportStatus,
+                onExportReport = vm::exportReport,
+                onExportUnavailable = vm::onExportUnavailable,
                 onForceHome = vm::setForceHome,
                 onForceHomeDelay = vm::setForceHomeDelay,
                 onTestForceHome = vm::testForceHome,

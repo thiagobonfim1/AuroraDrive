@@ -2,8 +2,12 @@ package app.aurora.drive.service
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.PixelFormat
+import android.os.Build
 import android.os.SystemClock
 import android.provider.Settings
+import android.view.View
+import android.view.WindowManager
 import app.aurora.drive.MainActivity
 import app.aurora.drive.data.SettingsStore
 import kotlinx.coroutines.delay
@@ -50,12 +54,21 @@ object HomeLauncher {
                 }
                 if (!AppVisibility.resumed) {
                     attempts++
+                    // Tentativas pares usam uma janela invisível de 1 px (permitida pela permissão de
+                    // sobreposição), que costuma liberar a abertura a partir do segundo plano. As
+                    // ímpares abrem direto; assim o log mostra qual método funciona nesta central.
+                    val anchor = if (attempts % 2 == 0) addAnchor(app) else null
                     val intent = Intent(app, MainActivity::class.java)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
                     val started = runCatching { app.startActivity(intent) }.isSuccess
+                    delay(1500)
+                    val visible = AppVisibility.resumed
+                    removeAnchor(app, anchor)
                     settings.appendEvent(
                         "tentativa|${System.currentTimeMillis()}|$reason #$attempts; " +
+                            "ancora=${if (anchor != null) "sim" else "nao"}; " +
                             "iniciou=${if (started) "sim" else "nao"}; " +
+                            "visivel=${if (visible) "sim" else "nao"}; " +
                             "sobrepor=${if (Settings.canDrawOverlays(app)) "sim" else "nao"}"
                     )
                 }
@@ -69,4 +82,29 @@ object HomeLauncher {
             running.set(false)
         }
     }
+
+    private fun addAnchor(app: Context): View? {
+        if (!Settings.canDrawOverlays(app)) return null
+        return runCatching {
+            val manager = app.getSystemService(WindowManager::class.java)
+            val params = WindowManager.LayoutParams(
+                1, 1, overlayType(),
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT,
+            )
+            val view = View(app)
+            manager.addView(view, params)
+            view
+        }.getOrNull()
+    }
+
+    private fun removeAnchor(app: Context, view: View?) {
+        if (view == null) return
+        runCatching { app.getSystemService(WindowManager::class.java).removeViewImmediate(view) }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun overlayType(): Int =
+        if (Build.VERSION.SDK_INT >= 26) WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else WindowManager.LayoutParams.TYPE_PHONE
 }

@@ -2,11 +2,13 @@ package app.aurora.drive
 
 import android.app.Application
 import android.content.Intent
+import android.net.Uri
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.aurora.drive.data.AppEntry
 import app.aurora.drive.data.AppRepository
+import app.aurora.drive.data.DiagnosticReport
 import app.aurora.drive.data.EditorServer
 import app.aurora.drive.data.LightSensorMonitor
 import app.aurora.drive.data.MediaRepository
@@ -26,6 +28,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.security.SecureRandom
 import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Estado dos requisitos para o launcher funcionar bem (mostrado em Ajustes). */
 data class Diagnostics(
@@ -51,6 +55,8 @@ data class EditorUi(
     val pin: String = "",
     val error: Boolean = false,
 )
+
+enum class ExportStatus { NONE, OK, ERROR, NO_PICKER }
 
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
@@ -188,6 +194,40 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    // ---------- Relatório de diagnóstico ----------
+    private val _exportStatus = MutableStateFlow(ExportStatus.NONE)
+    val exportStatus: StateFlow<ExportStatus> = _exportStatus.asStateFlow()
+
+    fun buildReport(): String = DiagnosticReport.build(
+        context = getApplication<Application>(),
+        version = versionText,
+        config = listOf(
+            "Trazer para frente ao ligar: ${forceHome.value} (atraso ${forceHomeDelay.value} s)",
+            "Partida automática: ${startupEnabled.value}; apps=${startupSlots.value}",
+            "Tema: ${themeMode.value} / ${accentId.value}",
+            "Barra de apps: ${dockPackages.value}",
+        ),
+        events = eventLog.value,
+        apps = allApps.value,
+    )
+
+    fun exportReport(uri: Uri) {
+        viewModelScope.launch {
+            val ok = withContext(Dispatchers.IO) {
+                runCatching {
+                    val out = getApplication<Application>().contentResolver.openOutputStream(uri, "wt")
+                        ?: error("sem saída")
+                    out.use { it.write(buildReport().toByteArray(Charsets.UTF_8)) }
+                }.isSuccess
+            }
+            _exportStatus.value = if (ok) ExportStatus.OK else ExportStatus.ERROR
+        }
+    }
+
+    fun onExportUnavailable() {
+        _exportStatus.value = ExportStatus.NO_PICKER
+    }
+
     // ---------- Aparência (tema) ----------
     val themeMode: StateFlow<ThemeMode> =
         settings.themeMode.map { ThemeMode.from(it) }
@@ -239,6 +279,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 pin = pin,
                 loadPage = { getApplication<Application>().assets.open("editor.html").use { it.readBytes() } },
                 getState = { buildEditorState() },
+                getReport = { buildReport() },
                 applyState = { raw -> applyEditorState(raw) },
             )
             val port = server.start(EDITOR_PORTS)

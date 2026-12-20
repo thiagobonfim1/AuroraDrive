@@ -77,6 +77,7 @@
       <div class="row">
         <button id="download">Baixar backup</button>
         <button id="restore">Restaurar backup…</button>
+        <button id="report">Baixar relatório de diagnóstico</button>
         <input type="file" id="file" accept="application/json,.json" hidden>
       </div>
       <div class="muted">O backup guarda barra de apps, partida automática e aparência. Depois de restaurar, toque em Salvar.</div>
@@ -234,6 +235,19 @@ $('download').onclick = function () {
   a.href = URL.createObjectURL(blob);
   a.download = 'aurora-drive-backup.json';
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
+};
+
+$('report').onclick = function () {
+  fetch('/api/report?pin=' + encodeURIComponent(pin)).then(function (r) {
+    if (!r.ok) { throw new Error('Falha ao obter o relatório (' + r.status + ')'); }
+    return r.text();
+  }).then(function (text) {
+    var blob = new Blob([text], { type: 'text/plain' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aurora-relatorio.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }).catch(function (e) { showMsg(e.message, false); });
 };
 
 $('restore').onclick = function () { $('file').click(); };

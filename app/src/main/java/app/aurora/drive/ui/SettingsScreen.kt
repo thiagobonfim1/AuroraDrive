@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Process
 import android.os.SystemClock
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -59,6 +61,7 @@ import java.util.Date
 import java.util.Locale
 import app.aurora.drive.Diagnostics
 import app.aurora.drive.EditorUi
+import app.aurora.drive.ExportStatus
 import app.aurora.drive.R
 import app.aurora.drive.data.AppEntry
 import app.aurora.drive.ui.theme.AccentOptions
@@ -96,6 +99,9 @@ fun SettingsScreen(
     forceHomeDelay: Int,
     events: List<String>,
     versionText: String,
+    exportStatus: ExportStatus,
+    onExportReport: (Uri) -> Unit,
+    onExportUnavailable: () -> Unit,
     onForceHome: (Boolean) -> Unit,
     onForceHomeDelay: (Int) -> Unit,
     onTestForceHome: () -> Unit,
@@ -103,6 +109,9 @@ fun SettingsScreen(
 ) {
     val context = LocalContext.current
     var pickerSlot by remember { mutableStateOf<Int?>(null) }
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/plain")
+    ) { uri -> if (uri != null) onExportReport(uri) }
 
     Column(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(24.dp)
@@ -191,6 +200,39 @@ fun SettingsScreen(
                 onDelay = onForceHomeDelay,
                 onTest = onTestForceHome,
             )
+
+            SectionTitle(stringResource(R.string.report_title))
+            Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(R.string.report_desc),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(
+                        onClick = {
+                            try {
+                                val stamp = SimpleDateFormat("yyyyMMdd-HHmm", Locale.US).format(Date())
+                                exportLauncher.launch("aurora-relatorio-$stamp.txt")
+                            } catch (_: ActivityNotFoundException) {
+                                onExportUnavailable()
+                            }
+                        },
+                        modifier = Modifier.height(56.dp),
+                    ) {
+                        Text(stringResource(R.string.report_export), fontSize = 18.sp)
+                    }
+                    when (exportStatus) {
+                        ExportStatus.OK -> Text(stringResource(R.string.report_ok), fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.primary)
+                        ExportStatus.ERROR -> Text(stringResource(R.string.report_error), fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.error)
+                        ExportStatus.NO_PICKER -> Text(stringResource(R.string.report_no_picker), fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.error)
+                        ExportStatus.NONE -> Unit
+                    }
+                }
+            }
 
             SectionTitle(stringResource(R.string.startup_title))
 
