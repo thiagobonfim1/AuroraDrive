@@ -4,6 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Process
+import android.os.SystemClock
 import android.provider.Settings
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -130,6 +132,15 @@ fun SettingsScreen(
             SectionTitle(stringResource(R.string.diag_title))
             Text(
                 stringResource(R.string.version_label, versionText),
+                fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            val systemUp = remember { formatDuration(SystemClock.elapsedRealtime()) }
+            val processUp = remember {
+                formatDuration(SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime())
+            }
+            Text(
+                stringResource(R.string.uptime_label, systemUp, processUp),
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -382,11 +393,22 @@ private fun BootCard(
     }
 }
 
+private fun formatDuration(millis: Long): String {
+    val totalSeconds = (millis / 1000).coerceAtLeast(0)
+    val hours = totalSeconds / 3600
+    val minutes = (totalSeconds % 3600) / 60
+    return when {
+        hours > 0 -> "${hours} h ${minutes} min"
+        minutes > 0 -> "${minutes} min"
+        else -> "${totalSeconds} s"
+    }
+}
+
 @Composable
 private fun eventsText(events: List<String>): String {
     if (events.isEmpty()) return stringResource(R.string.boot_none)
     val format = SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault())
-    val lines = events.takeLast(6).map { line ->
+    val lines = events.takeLast(10).map { line ->
         val parts = line.split('|', limit = 3)
         val time = parts.getOrNull(1)?.toLongOrNull()?.let { format.format(Date(it)) } ?: "--"
         val what = parts.getOrNull(0).orEmpty().substringAfterLast('.')

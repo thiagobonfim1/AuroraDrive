@@ -80,4 +80,5 @@
     <string name="notif_title">Aurora Drive ativo</string>
     <string name="notif_text">Aguardando a central ligar para abrir o launcher</string>
     <string name="version_label">Versão instalada: %1$s</string>
+    <string name="uptime_label">Central ligada há %1$s · Aurora Drive em execução há %2$s</string>
 </resources>

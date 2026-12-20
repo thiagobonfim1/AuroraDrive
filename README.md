@@ -66,6 +66,10 @@ app/src/main/java/app/aurora/drive/
   (para se o usuário abrir outro app pelo launcher ou se a partida automática abrir apps).
 - Ajustes > Diagnóstico mostra a versão instalada e quando foi instalada.
 
+## v0.3.4 — Diagnóstico de partida
+- Log registra quando o processo do app nasce ("processo ... iniciado") e Ajustes mostra há quanto tempo a central está ligada
+  e há quanto tempo o Aurora Drive está em execução (indica se o firmware encerrou o app).
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout
