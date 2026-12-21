@@ -93,4 +93,17 @@
     <string name="boot_paused">Abertura automática pausada até %1$s</string>
     <string name="boot_resume">Retomar agora</string>
     <string name="boot_pause_hint">Use antes de instalar uma atualização. Nos 2 minutos seguintes a uma atualização o app também se ignora sozinho.</string>
+    <string name="dock_widgets">Widgets</string>
+    <string name="dock_home">Início</string>
+    <string name="widgets_title">Widgets</string>
+    <string name="widgets_add">Adicionar widget</string>
+    <string name="widgets_edit">Editar</string>
+    <string name="widgets_done">Concluir</string>
+    <string name="widgets_empty">Nenhum widget ainda. Toque em Adicionar widget.</string>
+    <string name="widgets_pick_title">Escolha um widget</string>
+    <string name="widgets_none_found">Nenhum widget disponível nos apps instalados.</string>
+    <string name="widget_unavailable">Widget indisponível (o app foi removido?)</string>
+    <string name="widget_remove">Remover widget</string>
+    <string name="widget_bind_error">Esta central não abriu a tela de permissão de widgets do Android. Não foi possível adicionar este widget.</string>
+    <string name="widget_config_error">Não foi possível abrir a configuração do widget.</string>
 </resources>

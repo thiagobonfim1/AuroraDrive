@@ -28,6 +28,16 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onStart() {
+        super.onStart()
+        vm.widgets.startListening()
+    }
+
+    override fun onStop() {
+        vm.widgets.stopListening()
+        super.onStop()
+    }
+
     override fun onResume() {
         super.onResume()
         AppVisibility.resumed = true

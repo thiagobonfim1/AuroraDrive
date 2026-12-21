@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Apps
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -34,6 +36,8 @@ fun Dock(
     onLaunch: (String) -> Unit,
     onOpenDrawer: () -> Unit,
     onOpenSettings: () -> Unit,
+    widgetsOpen: Boolean,
+    onToggleWidgets: () -> Unit,
 ) {
     Surface(
         shape = RoundedCornerShape(28.dp),
@@ -48,6 +52,17 @@ fun Dock(
                 DockButton(label = app.label, onClick = { onLaunch(app.packageName) }) {
                     Image(app.icon, contentDescription = app.label, modifier = Modifier.size(60.dp))
                 }
+            }
+            DockButton(
+                label = stringResource(if (widgetsOpen) R.string.dock_home else R.string.dock_widgets),
+                onClick = onToggleWidgets,
+            ) {
+                Icon(
+                    if (widgetsOpen) Icons.Filled.Home else Icons.Filled.Dashboard,
+                    contentDescription = null,
+                    modifier = Modifier.size(60.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
             }
             DockButton(label = stringResource(R.string.all_apps), onClick = onOpenDrawer) {
                 Icon(Icons.Filled.Apps, contentDescription = null, Modifier.size(60.dp),

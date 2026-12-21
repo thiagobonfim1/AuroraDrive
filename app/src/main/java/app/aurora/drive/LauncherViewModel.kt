@@ -14,6 +14,7 @@ import app.aurora.drive.data.LightSensorMonitor
 import app.aurora.drive.data.MediaRepository
 import app.aurora.drive.data.SettingsStore
 import app.aurora.drive.data.WeatherRepository
+import app.aurora.drive.data.WidgetHostManager
 import app.aurora.drive.data.WeatherState
 import app.aurora.drive.service.AppVisibility
 import app.aurora.drive.service.BootStartService
@@ -66,6 +67,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     private val settings = SettingsStore(app)
     private val weatherRepo = WeatherRepository(app)
     val media = MediaRepository(app)
+    val widgets = WidgetHostManager(app)
     private val light = LightSensorMonitor(app)
 
     /** Versão instalada, para conferir se a atualização foi aplicada. */
@@ -240,6 +242,19 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun onExportUnavailable() {
         _exportStatus.value = ExportStatus.NO_PICKER
+    }
+
+    // ---------- Widgets de outros apps ----------
+    val widgetIds: StateFlow<List<Int>> =
+        settings.widgetIds.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    fun addWidget(id: Int) {
+        viewModelScope.launch { settings.setWidgetIds(widgetIds.value + id) }
+    }
+
+    fun removeWidget(id: Int) {
+        widgets.delete(id)
+        viewModelScope.launch { settings.setWidgetIds(widgetIds.value - id) }
     }
 
     // ---------- Aparência (tema) ----------

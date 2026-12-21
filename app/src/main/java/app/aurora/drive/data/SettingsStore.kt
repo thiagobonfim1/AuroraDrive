@@ -28,6 +28,7 @@ class SettingsStore(private val context: Context) {
     private val forceHomeDelayKey = intPreferencesKey("force_home_delay")
     private val lastBootEventKey = stringPreferencesKey("last_boot_event")
     private val eventLogKey = stringPreferencesKey("event_log")
+    private val widgetIdsKey = stringPreferencesKey("widget_ids")
     private val pauseUntilKey = longPreferencesKey("pause_until")
 
     /** null = o usuário nunca configurou a barra (usa o padrão). */
@@ -123,5 +124,14 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setPauseUntil(value: Long) {
         context.dataStore.edit { it[pauseUntilKey] = value }
+    }
+
+    /** IDs dos widgets adicionados, na ordem de exibição. */
+    val widgetIds: Flow<List<Int>> = context.dataStore.data.map { prefs ->
+        prefs[widgetIdsKey]?.split(',')?.mapNotNull { it.toIntOrNull() } ?: emptyList()
+    }
+
+    suspend fun setWidgetIds(ids: List<Int>) {
+        context.dataStore.edit { it[widgetIdsKey] = ids.joinToString(",") }
     }
 }

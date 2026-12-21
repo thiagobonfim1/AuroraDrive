@@ -100,6 +100,10 @@ app/src/main/java/app/aurora/drive/
 - A janela de "app recém-atualizado" caiu de 2 min para 30 s; a barra de status (systemui) não encerra mais a vigilância.
 - O log de decisão agora mostra o que o app enxergou (acesso ao uso, app na frente e horário, estado salvo).
 
+## Fase 2B (v0.4.0) — Widgets de outros apps
+- Botão **Widgets** na barra abre uma página com widgets de qualquer app instalado (AppWidgetHost). Adicionar, configurar e remover.
+- Os widgets só são atualizados enquanto o Aurora Drive está visível; os IDs ficam salvos e não entram no backup do editor (são específicos desta central).
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

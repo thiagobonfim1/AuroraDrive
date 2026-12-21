@@ -46,16 +46,20 @@ fun HomeScreen(vm: LauncherViewModel) {
     val eventLog by vm.eventLog.collectAsState()
     val exportStatus by vm.exportStatus.collectAsState()
     val pauseUntil by vm.pauseUntil.collectAsState()
+    val widgetIds by vm.widgetIds.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
+    var widgetsOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(homeTick) {
         drawerOpen = false
         settingsOpen = false
+        widgetsOpen = false
     }
-    BackHandler(enabled = drawerOpen || settingsOpen) {
+    BackHandler(enabled = drawerOpen || settingsOpen || widgetsOpen) {
         drawerOpen = false
         settingsOpen = false
+        widgetsOpen = false
     }
 
     val locationLauncher = rememberLauncherForActivityResult(
@@ -69,21 +73,31 @@ fun HomeScreen(vm: LauncherViewModel) {
 
     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         Column(Modifier.fillMaxSize().padding(24.dp)) {
-            Row(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(24.dp),
-            ) {
-                ClockWidget(
-                    weather = weather,
-                    hasLocation = diagnostics.locationGranted,
-                    onEnableWeather = requestLocation,
-                    modifier = Modifier.weight(0.4f).fillMaxHeight(),
+            if (widgetsOpen) {
+                WidgetsPage(
+                    ids = widgetIds,
+                    host = vm.widgets,
+                    onAdded = vm::addWidget,
+                    onRemove = vm::removeWidget,
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
-                MediaCard(
-                    state = media,
-                    repo = vm.media,
-                    modifier = Modifier.weight(0.6f).fillMaxHeight(),
-                )
+            } else {
+                Row(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                ) {
+                    ClockWidget(
+                        weather = weather,
+                        hasLocation = diagnostics.locationGranted,
+                        onEnableWeather = requestLocation,
+                        modifier = Modifier.weight(0.4f).fillMaxHeight(),
+                    )
+                    MediaCard(
+                        state = media,
+                        repo = vm.media,
+                        modifier = Modifier.weight(0.6f).fillMaxHeight(),
+                    )
+                }
             }
             Spacer(Modifier.height(20.dp))
             Dock(
@@ -91,6 +105,8 @@ fun HomeScreen(vm: LauncherViewModel) {
                 onLaunch = vm::launch,
                 onOpenDrawer = { drawerOpen = true },
                 onOpenSettings = { settingsOpen = true },
+                widgetsOpen = widgetsOpen,
+                onToggleWidgets = { widgetsOpen = !widgetsOpen },
             )
         }
 
