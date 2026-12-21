@@ -64,6 +64,7 @@ object DiagnosticReport {
         line("Acesso ao uso (detectar app na frente): ${ForegroundGuard.hasUsageAccess(context)}")
         line("App na frente agora (precisa de acesso ao uso): ${runCatching { ForegroundGuard.topPackage(context) }.getOrNull() ?: "?"}")
         line("Aurora estava na frente quando foi encerrado (último estado salvo): ${AppState.wasTop(context)}")
+        line("O que o app enxerga agora: ${runCatching { ForegroundGuard.describe(context) }.getOrDefault("?")}")
         val power = context.getSystemService(PowerManager::class.java)
         line("Ignorando otimização de bateria: ${runCatching { power?.isIgnoringBatteryOptimizations(context.packageName) }.getOrNull()}")
         if (Build.VERSION.SDK_INT >= 28) {

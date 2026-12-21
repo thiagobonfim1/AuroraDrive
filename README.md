@@ -95,6 +95,11 @@ app/src/main/java/app/aurora/drive/
 - Ignora o "renascimento" do processo logo após uma atualização do app e ganhou o botão "Pausar por 10 min".
 - Guarda por Acessibilidade removida (o Android a desativava a cada encerramento do app).
 
+## v0.3.10 — Decisão ao ligar mais robusta
+- O app na frente é o último `ACTIVITY_RESUMED` das últimas 12 h (antes eram 2 min: se a central dormia por horas, a decisão dava "nada indica").
+- A janela de "app recém-atualizado" caiu de 2 min para 30 s; a barra de status (systemui) não encerra mais a vigilância.
+- O log de decisão agora mostra o que o app enxergou (acesso ao uso, app na frente e horário, estado salvo).
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

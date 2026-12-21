@@ -72,15 +72,18 @@ object HomeLauncher {
             return
         }
         if (ForegroundGuard.recentlyUpdated(app)) {
-            settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason ignorado: o app acabou de ser instalado/atualizado")
+            settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason ignorado: o app acabou de ser instalado/atualizado (menos de 30 s)")
             return
         }
         val why = ForegroundGuard.decide(app)
         if (why == null) {
-            settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason ignorado: nada indica que a central acabou de ligar")
+            settings.appendEvent(
+                "decisao|${System.currentTimeMillis()}|$reason ignorado: nada indica que a central acabou de ligar " +
+                    "[${ForegroundGuard.describe(app)}]"
+            )
             return
         }
-        settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason: $why")
+        settings.appendEvent("decisao|${System.currentTimeMillis()}|$reason: $why [${ForegroundGuard.describe(app)}]")
         assertHome(app, reason, respectIntentional)
     }
 
@@ -113,6 +116,10 @@ object HomeLauncher {
                             return
                         }
                         val top = ForegroundGuard.topPackage(app)
+                        if (ForegroundGuard.isTransient(top)) {
+                            delay(STEP_MS)
+                            continue
+                        }
                         if (top == null || top !in ForegroundGuard.homePackages(app)) {
                             settings.appendEvent("vigilancia|${System.currentTimeMillis()}|parou: outro app na frente (${top ?: "?"})")
                             return

@@ -6,6 +6,9 @@ import android.content.Context
 import android.content.Intent
 import android.os.PowerManager
 import android.os.Process
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /** Último estado conhecido da tela do launcher; sobrevive à morte do processo. */
 object AppState {
@@ -34,7 +37,7 @@ object AppState {
 object ForegroundGuard {
     private const val OP_USAGE_STATS = "android:get_usage_stats"
     private const val EVENT_RESUMED = 1
-    private const val EVENT_PAUSED = 2
+    private const val TOP_WINDOW_MS = 12L * 60 * 60 * 1000
 
     @Suppress("DEPRECATION")
     fun hasUsageAccess(context: Context): Boolean {
@@ -45,21 +48,44 @@ object ForegroundGuard {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    /** Pacote do app na frente, pelos eventos dos últimos 2 minutos; null se não houver como saber. */
-    fun topPackage(context: Context): String? {
+    /** Último app que ficou em primeiro plano e quando (millis). */
+    data class TopInfo(val pkg: String?, val atMillis: Long)
+
+    /**
+     * Quem estava na frente pela última vez: o pacote do evento "ACTIVITY_RESUMED" mais recente nas últimas
+     * 12 horas. A janela é longa de propósito: se a central dormiu por horas, o launcher original foi
+     * colocado na frente ao desligar e nenhum evento novo existe até a central acordar.
+     */
+    fun topInfo(context: Context): TopInfo? {
         val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
         val now = System.currentTimeMillis()
-        val events = runCatching { manager.queryEvents(now - 120_000, now) }.getOrNull() ?: return null
+        val events = runCatching { manager.queryEvents(now - TOP_WINDOW_MS, now) }.getOrNull() ?: return null
         val event = android.app.usage.UsageEvents.Event()
-        var top: String? = null
+        var pkg: String? = null
+        var at = 0L
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            when (event.eventType) {
-                EVENT_RESUMED -> top = event.packageName
-                EVENT_PAUSED -> if (event.packageName == top) top = null
+            if (event.eventType == EVENT_RESUMED) {
+                pkg = event.packageName
+                at = event.timeStamp
             }
         }
-        return top
+        return TopInfo(pkg, at)
+    }
+
+    fun topPackage(context: Context): String? = topInfo(context)?.pkg
+
+    /** Janelas do sistema (barra de status, diálogos) que não indicam troca de app. */
+    fun isTransient(pkg: String?): Boolean = pkg == "com.android.systemui"
+
+    /** Resumo para o log: o que o app enxergou ao decidir. */
+    fun describe(context: Context): String {
+        val usage = hasUsageAccess(context)
+        val info = if (usage) topInfo(context) else null
+        val whenText = info?.atMillis?.takeIf { it > 0 }
+            ?.let { SimpleDateFormat("dd/MM HH:mm:ss", Locale.getDefault()).format(Date(it)) } ?: "-"
+        return "uso=${if (usage) "sim" else "nao"}; topo=${info?.pkg ?: "?"} ($whenText); " +
+            "estadoSalvo=${AppState.wasTop(context)}"
     }
 
     /** Pacotes de launchers (HOME) que não são o nosso; ignora o FallbackHome do Android. */
@@ -79,7 +105,7 @@ object ForegroundGuard {
 
     /** true se o app foi instalado/atualizado há pouco (o processo "renasce" por causa da atualização). */
     @Suppress("DEPRECATION")
-    fun recentlyUpdated(context: Context, withinMillis: Long = 120_000L): Boolean = runCatching {
+    fun recentlyUpdated(context: Context, withinMillis: Long = 30_000L): Boolean = runCatching {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)
         System.currentTimeMillis() - info.lastUpdateTime < withinMillis
     }.getOrDefault(false)
@@ -88,7 +114,7 @@ object ForegroundGuard {
     fun decide(context: Context): String? {
         if (hasUsageAccess(context)) {
             val top = topPackage(context)
-            return if (top != null && top in homePackages(context)) "launcher original ($top) na frente" else null
+            return if (top != null && !isTransient(top) && top in homePackages(context)) "launcher original ($top) na frente" else null
         }
         return if (AppState.wasTop(context)) "Aurora estava na frente quando foi encerrado" else null
     }
