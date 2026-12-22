@@ -50,6 +50,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -59,12 +61,17 @@ import androidx.compose.ui.window.Dialog
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import app.aurora.drive.CalibrationUi
 import app.aurora.drive.Diagnostics
 import app.aurora.drive.EditorUi
 import app.aurora.drive.ExportStatus
 import app.aurora.drive.R
 import app.aurora.drive.data.AppEntry
+import app.aurora.drive.data.HeadlightDetector
 import app.aurora.drive.ui.theme.AccentOptions
+import app.aurora.drive.ui.theme.accentColor
+import app.aurora.drive.ui.theme.accentToHex
+import app.aurora.drive.ui.theme.isHexAccent
 import app.aurora.drive.ui.theme.ThemeMode
 
 /** Abre uma tela do sistema; algumas centrais removem essas telas, então nunca deixa o app cair. */
@@ -92,6 +99,14 @@ fun SettingsScreen(
     accentId: String,
     onThemeMode: (ThemeMode) -> Unit,
     onAccent: (String) -> Unit,
+    headlightId: String?,
+    lightsOn: Boolean?,
+    calibration: CalibrationUi,
+    onCalibrate: () -> Unit,
+    onClearHeadlight: () -> Unit,
+    onCalNext: () -> Unit,
+    onCalCancel: () -> Unit,
+    onCalChoose: (HeadlightDetector.Candidate) -> Unit,
     editor: EditorUi,
     onStartEditor: () -> Unit,
     onStopEditor: () -> Unit,
@@ -136,7 +151,16 @@ fun SettingsScreen(
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             SectionTitle(stringResource(R.string.theme_title))
-            AppearanceCard(themeMode, accentId, onThemeMode, onAccent)
+            AppearanceCard(
+                themeMode = themeMode,
+                accentId = accentId,
+                headlightId = headlightId,
+                lightsOn = lightsOn,
+                onThemeMode = onThemeMode,
+                onAccent = onAccent,
+                onCalibrate = onCalibrate,
+                onClearHeadlight = onClearHeadlight,
+            )
 
             SectionTitle(stringResource(R.string.editor_title))
             EditorCard(editor, onStartEditor, onStopEditor)
@@ -300,15 +324,27 @@ fun SettingsScreen(
             onDismiss = { pickerSlot = null },
         )
     }
+
+    CalibrationDialog(
+        ui = calibration,
+        onNext = onCalNext,
+        onCancel = onCalCancel,
+        onChoose = onCalChoose,
+    )
 }
 
 @Composable
 private fun AppearanceCard(
     themeMode: ThemeMode,
     accentId: String,
+    headlightId: String?,
+    lightsOn: Boolean?,
     onThemeMode: (ThemeMode) -> Unit,
     onAccent: (String) -> Unit,
+    onCalibrate: () -> Unit,
+    onClearHeadlight: () -> Unit,
 ) {
+    var showCustom by remember { mutableStateOf(false) }
     Surface(shape = RoundedCornerShape(20.dp), color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -321,9 +357,45 @@ private fun AppearanceCard(
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+
+            // Sinal do farol: o jeito mais preciso de saber se é noite para a central.
+            Text(stringResource(R.string.headlight_title), fontSize = 16.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (headlightId == null) {
+                Text(
+                    stringResource(R.string.headlight_hint),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Button(onClick = onCalibrate, modifier = Modifier.height(56.dp)) {
+                    Text(stringResource(R.string.headlight_calibrate), fontSize = 18.sp)
+                }
+            } else {
+                val state = stringResource(
+                    when (lightsOn) {
+                        true -> R.string.headlight_on
+                        false -> R.string.headlight_off
+                        null -> R.string.headlight_unknown
+                    }
+                )
+                Text(
+                    stringResource(R.string.headlight_status, headlightId.substringAfter(':'), state),
+                    fontSize = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    OutlinedButton(onClick = onCalibrate, modifier = Modifier.height(56.dp)) {
+                        Text(stringResource(R.string.headlight_recalibrate), fontSize = 18.sp)
+                    }
+                    OutlinedButton(onClick = onClearHeadlight, modifier = Modifier.height(56.dp)) {
+                        Text(stringResource(R.string.headlight_remove), fontSize = 18.sp)
+                    }
+                }
+            }
+
             Text(stringResource(R.string.accent_title), fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 AccentOptions.forEach { option ->
                     val selected = option.id == accentId
                     Box(
@@ -337,8 +409,46 @@ private fun AppearanceCard(
                             .clickable { onAccent(option.id) }
                     )
                 }
+                // Último círculo: cor personalizada (arco-íris com "+" ou a cor escolhida).
+                val custom = isHexAccent(accentId)
+                Box(
+                    Modifier.size(56.dp)
+                        .clip(CircleShape)
+                        .then(
+                            if (custom) Modifier.background(accentColor(accentId))
+                            else Modifier.background(
+                                Brush.sweepGradient(
+                                    listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
+                                )
+                            )
+                        )
+                        .then(
+                            if (custom) Modifier.border(4.dp, MaterialTheme.colorScheme.onSurface, CircleShape)
+                            else Modifier
+                        )
+                        .clickable { showCustom = true },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (!custom) Text("+", fontSize = 28.sp, color = Color.White)
+                }
             }
+            Text(
+                stringResource(R.string.accent_custom_hint),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
+    }
+
+    if (showCustom) {
+        CustomColorDialog(
+            initial = accentColor(accentId),
+            onPick = {
+                onAccent(accentToHex(it))
+                showCustom = false
+            },
+            onDismiss = { showCustom = false },
+        )
     }
 }
 

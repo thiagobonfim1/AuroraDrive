@@ -10,6 +10,9 @@ import app.aurora.drive.data.AppEntry
 import app.aurora.drive.data.AppRepository
 import app.aurora.drive.data.DiagnosticReport
 import app.aurora.drive.data.EditorServer
+import app.aurora.drive.data.HeadlightDetector
+import app.aurora.drive.data.HeadlightMonitor
+import app.aurora.drive.data.HeadlightSource
 import app.aurora.drive.data.LightSensorMonitor
 import app.aurora.drive.data.MediaRepository
 import app.aurora.drive.data.SettingsStore
@@ -61,6 +64,15 @@ data class EditorUi(
 
 enum class ExportStatus { NONE, OK, ERROR, NO_PICKER }
 
+/** Passos do assistente que aprende o sinal do farol. */
+enum class CalStep { CLOSED, INTRO, OFF1, ON, OFF2, RESULT }
+
+data class CalibrationUi(
+    val step: CalStep = CalStep.CLOSED,
+    val busy: Boolean = false,
+    val candidates: List<HeadlightDetector.Candidate> = emptyList(),
+)
+
 class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     private val appRepo = AppRepository(app)
@@ -69,6 +81,8 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     val media = MediaRepository(app)
     val widgets = WidgetHostManager(app)
     private val light = LightSensorMonitor(app)
+    private val headlight = HeadlightMonitor(app)
+    private val headlightDetector = HeadlightDetector(app)
 
     /** Versão instalada, para conferir se a atualização foi aplicada. */
     val versionText: String = runCatching { appRepo.installedVersion() }.getOrDefault("?")
@@ -222,6 +236,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             "Partida automática: ${startupEnabled.value}; apps=${startupSlots.value}",
             "Tema: ${themeMode.value} / ${accentId.value}",
             "Barra de apps: ${dockPackages.value}",
+            "Farol: ${headlightSource.value?.id ?: "nao calibrado"} (ligado=${headlightSource.value?.onValue ?: "-"}); estado agora=${lightsOn.value}",
         ),
         events = eventLog.value,
         apps = allApps.value,
@@ -254,7 +269,29 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun removeWidget(id: Int) {
         widgets.delete(id)
-        viewModelScope.launch { settings.setWidgetIds(widgetIds.value - id) }
+        viewModelScope.launch {
+            settings.setWidgetIds(widgetIds.value - id)
+            settings.setWidgetSizes(widgetSizes.value - id)
+        }
+    }
+
+    val widgetSizes: StateFlow<Map<Int, Pair<Int, Int>>> =
+        settings.widgetSizes.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun setWidgetSize(id: Int, cellsW: Int, cellsH: Int) {
+        viewModelScope.launch {
+            val size = cellsW.coerceIn(1, 10) to cellsH.coerceIn(1, 10)
+            settings.setWidgetSizes(widgetSizes.value + (id to size))
+        }
+    }
+
+    fun moveWidget(id: Int, delta: Int) {
+        val list = widgetIds.value.toMutableList()
+        val from = list.indexOf(id)
+        val to = from + delta
+        if (from < 0 || to < 0 || to >= list.size) return
+        list.add(to, list.removeAt(from))
+        viewModelScope.launch { settings.setWidgetIds(list) }
     }
 
     // ---------- Aparência (tema) ----------
@@ -275,14 +312,72 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
+    /** Sinal do farol aprendido na calibragem (null = ainda não calibrado). */
+    val headlightSource: StateFlow<HeadlightSource?> =
+        combine(settings.headlightId, settings.headlightOn) { id, on ->
+            if (id != null && on != null) HeadlightSource(id, on) else null
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** true = farol ligado, false = desligado, null = sem calibragem ou sem leitura. */
+    val lightsOn: StateFlow<Boolean?> = headlight.lightsOn
+
+    /** Automático: farol (se calibrado) > sensor de luz > horário. */
     val isDark: StateFlow<Boolean> =
-        combine(themeMode, light.isDark, clockNight) { mode, sensorDark, nightByClock ->
+        combine(themeMode, headlight.lightsOn, light.isDark, clockNight) { mode, lights, sensorDark, nightByClock ->
             when (mode) {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
-                ThemeMode.AUTO -> sensorDark ?: nightByClock
+                ThemeMode.AUTO -> lights ?: sensorDark ?: nightByClock
             }
         }.stateIn(viewModelScope, SharingStarted.Eagerly, true)
+
+    // ---------- Calibragem do farol ----------
+    private val _calibration = MutableStateFlow(CalibrationUi())
+    val calibration: StateFlow<CalibrationUi> = _calibration.asStateFlow()
+    private var snapOff1: Map<String, String> = emptyMap()
+    private var snapOn: Map<String, String> = emptyMap()
+
+    fun startCalibration() {
+        _calibration.value = CalibrationUi(step = CalStep.INTRO)
+    }
+
+    fun cancelCalibration() {
+        _calibration.value = CalibrationUi()
+    }
+
+    fun calibrationNext() {
+        val ui = _calibration.value
+        if (ui.busy) return
+        when (ui.step) {
+            CalStep.INTRO -> _calibration.value = ui.copy(step = CalStep.OFF1)
+            CalStep.OFF1 -> viewModelScope.launch {
+                _calibration.value = ui.copy(busy = true)
+                snapOff1 = headlightDetector.snapshot()
+                _calibration.value = CalibrationUi(step = CalStep.ON)
+            }
+            CalStep.ON -> viewModelScope.launch {
+                _calibration.value = ui.copy(busy = true)
+                snapOn = headlightDetector.snapshot()
+                _calibration.value = CalibrationUi(step = CalStep.OFF2)
+            }
+            CalStep.OFF2 -> viewModelScope.launch {
+                _calibration.value = ui.copy(busy = true)
+                val off2 = headlightDetector.snapshot()
+                val found = headlightDetector.candidates(snapOff1, snapOn, off2)
+                _calibration.value = CalibrationUi(step = CalStep.RESULT, candidates = found)
+            }
+            else -> Unit
+        }
+    }
+
+    fun chooseHeadlight(candidate: HeadlightDetector.Candidate) {
+        viewModelScope.launch { settings.setHeadlight(candidate.id, candidate.onValue) }
+        cancelCalibration()
+    }
+
+    fun clearHeadlight() {
+        viewModelScope.launch { settings.clearHeadlight() }
+    }
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settings.setThemeMode(mode.name) }
@@ -387,6 +482,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch {
             themeMode.collect { if (it == ThemeMode.AUTO) light.start() else light.stop() }
         }
+        // Lê o sinal do farol só quando o tema está em "Automático" e a central foi calibrada.
+        viewModelScope.launch {
+            combine(themeMode, headlightSource) { mode, source -> if (mode == ThemeMode.AUTO) source else null }
+                .collect { source -> if (source != null) headlight.start(viewModelScope, source) else headlight.stop() }
+        }
         // Mostra o último clima salvo imediatamente (útil quando a central está sem internet).
         viewModelScope.launch {
             settings.weatherCache.first()?.let(WeatherState::decode)?.let { cached ->
@@ -436,6 +536,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     override fun onCleared() {
         stopEditorInternal()
         light.stop()
+        headlight.stop()
         media.stop()
         super.onCleared()
     }

@@ -6,6 +6,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 
 enum class ThemeMode {
     DARK, LIGHT, AUTO;
@@ -26,10 +28,23 @@ val AccentOptions = listOf(
     AccentOption("blue", Color(0xFF64B5F6)),
 )
 
-fun isValidAccent(id: String?): Boolean = AccentOptions.any { it.id == id }
+private val HexAccent = Regex("^#[0-9A-Fa-f]{6}$")
 
-fun accentColor(id: String?): Color =
-    AccentOptions.firstOrNull { it.id == id }?.color ?: AccentOptions.first().color
+/** Cor personalizada guardada como "#RRGGBB". */
+fun isHexAccent(id: String?): Boolean = id != null && HexAccent.matches(id)
+
+fun isValidAccent(id: String?): Boolean = isHexAccent(id) || AccentOptions.any { it.id == id }
+
+fun accentColor(id: String?): Color = when {
+    isHexAccent(id) -> Color(android.graphics.Color.parseColor(id!!))
+    else -> AccentOptions.firstOrNull { it.id == id }?.color ?: AccentOptions.first().color
+}
+
+fun accentToHex(color: Color): String = String.format("#%06X", 0xFFFFFF and color.toArgb())
+
+/** Texto escuro sobre cores claras e branco sobre cores escuras. */
+private fun onColorFor(color: Color): Color =
+    if (color.luminance() > 0.5f) Color(0xFF0B0F14) else Color.White
 
 @Composable
 fun AuroraTheme(
@@ -38,9 +53,11 @@ fun AuroraTheme(
     content: @Composable () -> Unit,
 ) {
     val scheme = if (dark) {
+        // Cor personalizada muito escura some no fundo escuro: clareia um pouco.
+        val primary = if (accent.luminance() < 0.15f) lerp(accent, Color.White, 0.4f) else accent
         darkColorScheme(
-            primary = accent,
-            onPrimary = Color(0xFF0B0F14),
+            primary = primary,
+            onPrimary = onColorFor(primary),
             background = Color(0xFF0B0F14),
             onBackground = Color(0xFFE6EDF3),
             surface = Color(0xFF141A21),
@@ -49,10 +66,11 @@ fun AuroraTheme(
             onSurfaceVariant = Color(0xFFA9B6C3),
         )
     } else {
+        // Escurece o destaque para manter contraste sobre fundo claro.
+        val primary = lerp(accent, Color.Black, 0.35f)
         lightColorScheme(
-            // Escurece o destaque para manter contraste sobre fundo claro.
-            primary = lerp(accent, Color.Black, 0.35f),
-            onPrimary = Color.White,
+            primary = primary,
+            onPrimary = onColorFor(primary),
             background = Color(0xFFF2F5F8),
             onBackground = Color(0xFF10161C),
             surface = Color.White,

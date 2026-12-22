@@ -104,6 +104,12 @@ app/src/main/java/app/aurora/drive/
 - Botão **Widgets** na barra abre uma página com widgets de qualquer app instalado (AppWidgetHost). Adicionar, configurar e remover.
 - Os widgets só são atualizados enquanto o Aurora Drive está visível; os IDs ficam salvos e não entram no backup do editor (são específicos desta central).
 
+## v0.5.0
+- Widgets: tamanho natural em células (como nos celulares), com botões de largura/altura e ordem no modo Editar; página rola quando há muitos.
+- Tema automático pelo **farol**: assistente de 3 passos compara as configurações do sistema com o farol desligado/ligado/desligado e aprende o sinal.
+  Prioridade no Automático: farol > sensor de luz > horário.
+- **Cor de destaque personalizada** (arco-íris, cores prontas, intensidade e brilho; também no editor do celular com seletor de cor).
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

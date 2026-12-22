@@ -29,6 +29,9 @@ class SettingsStore(private val context: Context) {
     private val lastBootEventKey = stringPreferencesKey("last_boot_event")
     private val eventLogKey = stringPreferencesKey("event_log")
     private val widgetIdsKey = stringPreferencesKey("widget_ids")
+    private val widgetSizesKey = stringPreferencesKey("widget_sizes")
+    private val headlightIdKey = stringPreferencesKey("headlight_id")
+    private val headlightOnKey = stringPreferencesKey("headlight_on")
     private val pauseUntilKey = longPreferencesKey("pause_until")
 
     /** null = o usuário nunca configurou a barra (usa o padrão). */
@@ -133,5 +136,42 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setWidgetIds(ids: List<Int>) {
         context.dataStore.edit { it[widgetIdsKey] = ids.joinToString(",") }
+    }
+
+    /** Tamanho de cada widget em células (largura, altura). Sem entrada = tamanho natural do widget. */
+    val widgetSizes: Flow<Map<Int, Pair<Int, Int>>> = context.dataStore.data.map { prefs ->
+        prefs[widgetSizesKey]?.split(',')?.mapNotNull { entry ->
+            val parts = entry.split(':')
+            val id = parts.getOrNull(0)?.toIntOrNull()
+            val w = parts.getOrNull(1)?.toIntOrNull()
+            val h = parts.getOrNull(2)?.toIntOrNull()
+            if (id != null && w != null && h != null) id to (w to h) else null
+        }?.toMap() ?: emptyMap()
+    }
+
+    suspend fun setWidgetSizes(sizes: Map<Int, Pair<Int, Int>>) {
+        context.dataStore.edit { prefs ->
+            prefs[widgetSizesKey] = sizes.entries.joinToString(",") { entry ->
+                "${entry.key}:${entry.value.first}:${entry.value.second}"
+            }
+        }
+    }
+
+    /** Sinal do farol aprendido na calibragem ("tabela:nome") e o valor de "farol ligado". */
+    val headlightId: Flow<String?> = context.dataStore.data.map { it[headlightIdKey] }
+    val headlightOn: Flow<String?> = context.dataStore.data.map { it[headlightOnKey] }
+
+    suspend fun setHeadlight(id: String, onValue: String) {
+        context.dataStore.edit { prefs ->
+            prefs[headlightIdKey] = id
+            prefs[headlightOnKey] = onValue
+        }
+    }
+
+    suspend fun clearHeadlight() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(headlightIdKey)
+            prefs.remove(headlightOnKey)
+        }
     }
 }

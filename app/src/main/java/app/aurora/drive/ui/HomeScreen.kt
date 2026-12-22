@@ -47,6 +47,10 @@ fun HomeScreen(vm: LauncherViewModel) {
     val exportStatus by vm.exportStatus.collectAsState()
     val pauseUntil by vm.pauseUntil.collectAsState()
     val widgetIds by vm.widgetIds.collectAsState()
+    val widgetSizes by vm.widgetSizes.collectAsState()
+    val headlightSource by vm.headlightSource.collectAsState()
+    val lightsOn by vm.lightsOn.collectAsState()
+    val calibration by vm.calibration.collectAsState()
 
     var drawerOpen by rememberSaveable { mutableStateOf(false) }
     var settingsOpen by rememberSaveable { mutableStateOf(false) }
@@ -76,9 +80,12 @@ fun HomeScreen(vm: LauncherViewModel) {
             if (widgetsOpen) {
                 WidgetsPage(
                     ids = widgetIds,
+                    sizes = widgetSizes,
                     host = vm.widgets,
                     onAdded = vm::addWidget,
                     onRemove = vm::removeWidget,
+                    onResize = vm::setWidgetSize,
+                    onMove = vm::moveWidget,
                     modifier = Modifier.weight(1f).fillMaxWidth(),
                 )
             } else {
@@ -135,6 +142,14 @@ fun HomeScreen(vm: LauncherViewModel) {
                 accentId = accentId,
                 onThemeMode = vm::setThemeMode,
                 onAccent = vm::setAccent,
+                headlightId = headlightSource?.id,
+                lightsOn = lightsOn,
+                calibration = calibration,
+                onCalibrate = vm::startCalibration,
+                onClearHeadlight = vm::clearHeadlight,
+                onCalNext = vm::calibrationNext,
+                onCalCancel = vm::cancelCalibration,
+                onCalChoose = vm::chooseHeadlight,
                 editor = editor,
                 onStartEditor = vm::startEditor,
                 onStopEditor = vm::stopEditor,

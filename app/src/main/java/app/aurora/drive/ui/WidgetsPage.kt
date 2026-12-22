@@ -13,11 +13,12 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,11 +27,16 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -59,13 +65,24 @@ import androidx.core.graphics.drawable.toBitmap
 import app.aurora.drive.R
 import app.aurora.drive.data.WidgetHostManager
 
-/** Segunda "página" da tela inicial: widgets de outros apps, com adicionar e remover. */
+/** Tamanho em "células" como nos launchers de celular: n células = 70·n − 30 dp. */
+private fun cellDp(cells: Int): Int = 70 * cells - 30
+
+/** Quantas células o widget pede, a partir do tamanho mínimo declarado por ele (em pixels). */
+private fun naturalCells(px: Int, density: Float, fallback: Int): Int =
+    if (px <= 0) fallback else (((px / density) + 30f) / 70f).toInt().coerceIn(1, 10)
+
+/** Segunda "página" da tela inicial: widgets de outros apps, com adicionar, mover, redimensionar e remover. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun WidgetsPage(
     ids: List<Int>,
+    sizes: Map<Int, Pair<Int, Int>>,
     host: WidgetHostManager,
     onAdded: (Int) -> Unit,
     onRemove: (Int) -> Unit,
+    onResize: (id: Int, cellsW: Int, cellsH: Int) -> Unit,
+    onMove: (id: Int, delta: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var editing by remember { mutableStateOf(false) }
@@ -144,10 +161,7 @@ fun WidgetsPage(
                 fontSize = 26.sp,
                 color = MaterialTheme.colorScheme.onBackground,
             )
-            OutlinedButton(
-                onClick = { editing = !editing },
-                modifier = Modifier.height(52.dp),
-            ) {
+            OutlinedButton(onClick = { editing = !editing }, modifier = Modifier.height(52.dp)) {
                 Text(stringResource(if (editing) R.string.widgets_done else R.string.widgets_edit), fontSize = 18.sp)
             }
             Spacer(Modifier.width(12.dp))
@@ -169,12 +183,25 @@ fun WidgetsPage(
                 )
             }
         } else {
-            LazyRow(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                items(ids, key = { it }) { id ->
-                    WidgetCard(id = id, host = host, editing = editing, onRemove = { onRemove(id) })
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    ids.forEachIndexed { index, id ->
+                        WidgetCard(
+                            id = id,
+                            host = host,
+                            size = sizes[id],
+                            editing = editing,
+                            isFirst = index == 0,
+                            isLast = index == ids.lastIndex,
+                            onRemove = { onRemove(id) },
+                            onResize = { w, h -> onResize(id, w, h) },
+                            onMove = { delta -> onMove(id, delta) },
+                        )
+                    }
                 }
             }
         }
@@ -194,39 +221,124 @@ fun WidgetsPage(
 }
 
 @Composable
-private fun WidgetCard(id: Int, host: WidgetHostManager, editing: Boolean, onRemove: () -> Unit) {
+private fun WidgetCard(
+    id: Int,
+    host: WidgetHostManager,
+    size: Pair<Int, Int>?,
+    editing: Boolean,
+    isFirst: Boolean,
+    isLast: Boolean,
+    onRemove: () -> Unit,
+    onResize: (Int, Int) -> Unit,
+    onMove: (Int) -> Unit,
+) {
     val density = LocalContext.current.resources.displayMetrics.density
     val info = remember(id) { host.info(id) }
-    val widthDp = ((info?.minWidth ?: 0) / density).toInt().coerceIn(260, 640)
+    val cellsW = size?.first ?: naturalCells(info?.minWidth ?: 0, density, 4)
+    val cellsH = size?.second ?: naturalCells(info?.minHeight ?: 0, density, 2)
+    val widthDp = cellDp(cellsW)
+    val heightDp = cellDp(cellsH)
 
-    BoxWithConstraints(
-        Modifier.width(widthDp.dp).fillMaxHeight()
-            .clip(RoundedCornerShape(20.dp))
-            .background(MaterialTheme.colorScheme.surface)
+    Column(
+        Modifier.width(maxOf(widthDp, if (editing) 280 else 0).dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val heightDp = maxHeight.value.toInt()
-        if (info == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.widget_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Box(
+            Modifier.size(widthDp.dp, heightDp.dp)
+                .clip(RoundedCornerShape(16.dp))
+                .background(MaterialTheme.colorScheme.surface)
+        ) {
+            if (info == null) {
+                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.widget_unavailable), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                AndroidView(
+                    factory = { ctx -> host.createView(ctx, id) ?: View(ctx) },
+                    update = { view ->
+                        (view as? AppWidgetHostView)?.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
             }
-        } else {
-            AndroidView(
-                factory = { ctx -> host.createView(ctx, id) ?: View(ctx) },
-                update = { view ->
-                    (view as? AppWidgetHostView)?.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-        if (editing || info == null) {
-            IconButton(
-                onClick = onRemove,
-                modifier = Modifier.align(Alignment.TopEnd).padding(8.dp).size(56.dp)
-                    .background(MaterialTheme.colorScheme.error, RoundedCornerShape(28.dp)),
-            ) {
-                Icon(Icons.Filled.Close, stringResource(R.string.widget_remove), tint = MaterialTheme.colorScheme.onError)
+            if (editing || info == null) {
+                IconButton(
+                    onClick = onRemove,
+                    modifier = Modifier.align(Alignment.TopEnd).padding(6.dp).size(48.dp)
+                        .background(MaterialTheme.colorScheme.error, RoundedCornerShape(24.dp)),
+                ) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.widget_remove), tint = MaterialTheme.colorScheme.onError)
+                }
             }
         }
+
+        if (editing) {
+            Surface(shape = RoundedCornerShape(14.dp), color = MaterialTheme.colorScheme.surfaceVariant) {
+                Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    SizeRow(
+                        label = stringResource(R.string.widget_width),
+                        value = cellsW,
+                        onLess = { onResize(cellsW - 1, cellsH) },
+                        onMore = { onResize(cellsW + 1, cellsH) },
+                    )
+                    SizeRow(
+                        label = stringResource(R.string.widget_height),
+                        value = cellsH,
+                        onLess = { onResize(cellsW, cellsH - 1) },
+                        onMore = { onResize(cellsW, cellsH + 1) },
+                    )
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        SmallButton(enabled = !isFirst, onClick = { onMove(-1) }) {
+                            Icon(Icons.Filled.ArrowBack, stringResource(R.string.widget_move_earlier))
+                        }
+                        Text(
+                            stringResource(R.string.widget_order),
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        SmallButton(enabled = !isLast, onClick = { onMove(1) }) {
+                            Icon(Icons.Filled.ArrowForward, stringResource(R.string.widget_move_later))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SizeRow(label: String, value: Int, onLess: () -> Unit, onMore: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurface)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallButton(enabled = value > 1, onClick = onLess) {
+                Icon(Icons.Filled.Remove, stringResource(R.string.widget_size_less))
+            }
+            Text("$value", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
+            SmallButton(enabled = value < 10, onClick = onMore) {
+                Icon(Icons.Filled.Add, stringResource(R.string.widget_size_more))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SmallButton(enabled: Boolean, onClick: () -> Unit, icon: @Composable () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        contentPadding = PaddingValues(0.dp),
+        modifier = Modifier.size(width = 52.dp, height = 44.dp),
+    ) {
+        icon()
     }
 }
 

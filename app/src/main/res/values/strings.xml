@@ -106,4 +106,46 @@
     <string name="widget_remove">Remover widget</string>
     <string name="widget_bind_error">Esta central não abriu a tela de permissão de widgets do Android. Não foi possível adicionar este widget.</string>
     <string name="widget_config_error">Não foi possível abrir a configuração do widget.</string>
+    <string name="widget_width">Largura</string>
+    <string name="widget_height">Altura</string>
+    <string name="widget_order">Ordem</string>
+    <string name="widget_move_earlier">Mover para antes</string>
+    <string name="widget_move_later">Mover para depois</string>
+    <string name="widget_size_less">Diminuir</string>
+    <string name="widget_size_more">Aumentar</string>
+
+    <string name="accent_custom_hint">O último círculo (+) abre a cor personalizada.</string>
+    <string name="color_title">Cor personalizada</string>
+    <string name="color_quick">Toque numa cor pronta…</string>
+    <string name="color_hue">…ou deslize no arco-íris</string>
+    <string name="color_intensity">Intensidade</string>
+    <string name="color_brightness">Brilho</string>
+    <string name="color_use">Usar esta cor</string>
+
+    <string name="headlight_title">Farol do carro (tema automático)</string>
+    <string name="headlight_hint">A central sabe quando o farol liga (é o que acende as luzes dos botões). Toque em Calibrar e o Aurora Drive aprende esse sinal em 3 passos, para trocar entre claro e escuro junto com o farol.</string>
+    <string name="headlight_calibrate">Calibrar farol</string>
+    <string name="headlight_recalibrate">Calibrar de novo</string>
+    <string name="headlight_remove">Remover</string>
+    <string name="headlight_status">Sinal aprendido: %1$s · farol agora: %2$s</string>
+    <string name="headlight_on">ligado</string>
+    <string name="headlight_off">desligado</string>
+    <string name="headlight_unknown">sem leitura (ative o modo Automático)</string>
+
+    <string name="cal_title">Calibrar o farol</string>
+    <string name="cal_step">Passo %1$d de 3</string>
+    <string name="cal_intro">Vamos descobrir qual sinal da central indica que o farol está ligado. Com o carro ligado, você vai ligar e desligar o farol uma vez. Leva menos de 1 minuto.</string>
+    <string name="cal_off1">Deixe o farol DESLIGADO e toque em Continuar.</string>
+    <string name="cal_on">Agora LIGUE o farol (a luz dos botões da central acende), espere 2 segundos e toque em Continuar.</string>
+    <string name="cal_off2">Agora DESLIGUE o farol de novo, espere 2 segundos e toque em Concluir.</string>
+    <string name="cal_working">Lendo as configurações da central…</string>
+    <string name="cal_found">Encontrei estes sinais. Toque no primeiro, que é o mais provável:</string>
+    <string name="cal_none">Não achei nenhum sinal que mudasse com o farol. Confira se o farol realmente ligou e tente de novo. Se continuar, o farol deve chegar à central por outro caminho; exporte o relatório e me envie.</string>
+    <string name="cal_likely">(mais provável)</string>
+    <string name="cal_values">desligado: %1$s  →  ligado: %2$s</string>
+    <string name="cal_start">Começar</string>
+    <string name="cal_next">Continuar</string>
+    <string name="cal_finish">Concluir</string>
+    <string name="cal_cancel">Cancelar</string>
+    <string name="cal_close">Fechar</string>
 </resources>
