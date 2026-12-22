@@ -12,8 +12,8 @@ android {
         applicationId = "app.aurora.drive"
         minSdk = 24          // cobre centrais antigas; sua central (Android 13 = API 33) roda de sobra
         targetSdk = 34
-        versionCode = 16
-        versionName = "0.5.0"
+        versionCode = 17
+        versionName = "0.5.1"
     }
 
     // Chave de debug FIXA (sem segredo): garante que toda compilação da CI seja assinada igual,

@@ -29,7 +29,8 @@ class SettingsStore(private val context: Context) {
     private val lastBootEventKey = stringPreferencesKey("last_boot_event")
     private val eventLogKey = stringPreferencesKey("event_log")
     private val widgetIdsKey = stringPreferencesKey("widget_ids")
-    private val widgetSizesKey = stringPreferencesKey("widget_sizes")
+    private val widgetGridKey = stringPreferencesKey("widget_grid")
+    private val widgetSizesKey = stringPreferencesKey("widget_spans")
     private val headlightIdKey = stringPreferencesKey("headlight_id")
     private val headlightOnKey = stringPreferencesKey("headlight_on")
     private val pauseUntilKey = longPreferencesKey("pause_until")
@@ -173,5 +174,17 @@ class SettingsStore(private val context: Context) {
             prefs.remove(headlightIdKey)
             prefs.remove(headlightOnKey)
         }
+    }
+
+    /** Grade escolhida para a página de widgets, "colunas:linhas". null = padrão (calculado pela tela). */
+    val widgetGrid: Flow<Pair<Int, Int>?> = context.dataStore.data.map { prefs ->
+        val parts = prefs[widgetGridKey]?.split(':')
+        val cols = parts?.getOrNull(0)?.toIntOrNull()
+        val rows = parts?.getOrNull(1)?.toIntOrNull()
+        if (cols != null && rows != null) cols to rows else null
+    }
+
+    suspend fun setWidgetGrid(cols: Int, rows: Int) {
+        context.dataStore.edit { it[widgetGridKey] = "$cols:$rows" }
     }
 }

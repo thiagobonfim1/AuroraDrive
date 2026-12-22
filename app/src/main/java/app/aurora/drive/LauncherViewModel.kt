@@ -280,9 +280,17 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     fun setWidgetSize(id: Int, cellsW: Int, cellsH: Int) {
         viewModelScope.launch {
-            val size = cellsW.coerceIn(1, 10) to cellsH.coerceIn(1, 10)
+            val size = cellsW.coerceIn(1, 24) to cellsH.coerceIn(1, 24)
             settings.setWidgetSizes(widgetSizes.value + (id to size))
         }
+    }
+
+    /** Grade (colunas, linhas) escolhida pelo usuário; null = usa a sugerida para o tamanho da tela. */
+    val widgetGrid: StateFlow<Pair<Int, Int>?> =
+        settings.widgetGrid.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    fun setWidgetGrid(cols: Int, rows: Int) {
+        viewModelScope.launch { settings.setWidgetGrid(cols.coerceIn(1, 24), rows.coerceIn(1, 12)) }
     }
 
     fun moveWidget(id: Int, delta: Int) {

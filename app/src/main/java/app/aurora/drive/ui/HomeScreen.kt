@@ -48,6 +48,7 @@ fun HomeScreen(vm: LauncherViewModel) {
     val pauseUntil by vm.pauseUntil.collectAsState()
     val widgetIds by vm.widgetIds.collectAsState()
     val widgetSizes by vm.widgetSizes.collectAsState()
+    val widgetGrid by vm.widgetGrid.collectAsState()
     val headlightSource by vm.headlightSource.collectAsState()
     val lightsOn by vm.lightsOn.collectAsState()
     val calibration by vm.calibration.collectAsState()
@@ -81,6 +82,8 @@ fun HomeScreen(vm: LauncherViewModel) {
                 WidgetsPage(
                     ids = widgetIds,
                     sizes = widgetSizes,
+                    grid = widgetGrid,
+                    onGrid = vm::setWidgetGrid,
                     host = vm.widgets,
                     onAdded = vm::addWidget,
                     onRemove = vm::removeWidget,

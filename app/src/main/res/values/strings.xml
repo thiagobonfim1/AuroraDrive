@@ -148,4 +148,10 @@
     <string name="cal_finish">Concluir</string>
     <string name="cal_cancel">Cancelar</string>
     <string name="cal_close">Fechar</string>
+    <string name="grid_title">Grade da tela (área medida: %1$d × %2$d dp)</string>
+    <string name="grid_xl">Muito grande</string>
+    <string name="grid_l">Grande</string>
+    <string name="grid_m">Média</string>
+    <string name="grid_s">Pequena</string>
+    <string name="grid_xs">Muito pequena</string>
 </resources>

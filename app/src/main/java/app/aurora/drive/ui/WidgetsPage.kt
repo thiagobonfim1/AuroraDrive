@@ -5,7 +5,6 @@ import android.appwidget.AppWidgetHostView
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Intent
-import android.view.View
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -13,6 +12,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -63,14 +63,28 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.core.graphics.drawable.toBitmap
 import app.aurora.drive.R
+import kotlin.math.ceil
 import app.aurora.drive.data.WidgetHostManager
 
-/** Tamanho em "células" como nos launchers de celular: n células = 70·n − 30 dp. */
-private fun cellDp(cells: Int): Int = 70 * cells - 30
+/** Uma grade possível para a tela: colunas × linhas que cabem na área medida. */
+private data class GridOption(val cols: Int, val rows: Int)
 
-/** Quantas células o widget pede, a partir do tamanho mínimo declarado por ele (em pixels). */
-private fun naturalCells(px: Int, density: Float, fallback: Int): Int =
-    if (px <= 0) fallback else (((px / density) + 30f) / 70f).toInt().coerceIn(1, 10)
+/** Tamanho aproximado (dp) de cada célula, do maior para o menor. */
+private val GridTargets = listOf(300f, 220f, 170f, 130f, 100f)
+private val GridLabels = listOf(
+    R.string.grid_xl, R.string.grid_l, R.string.grid_m, R.string.grid_s, R.string.grid_xs,
+)
+
+private fun gridOptions(areaW: Float, areaH: Float): List<GridOption> =
+    GridTargets.map { target ->
+        GridOption(
+            cols = (areaW / target).toInt().coerceAtLeast(1),
+            rows = (areaH / target).toInt().coerceAtLeast(1),
+        )
+    }
+
+private const val GAP_DP = 12f
+private const val CHROME_DP = 160f // cabeçalho + linha de grade + espaçamentos
 
 /** Segunda "página" da tela inicial: widgets de outros apps, com adicionar, mover, redimensionar e remover. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -78,6 +92,8 @@ private fun naturalCells(px: Int, density: Float, fallback: Int): Int =
 fun WidgetsPage(
     ids: List<Int>,
     sizes: Map<Int, Pair<Int, Int>>,
+    grid: Pair<Int, Int>?,
+    onGrid: (cols: Int, rows: Int) -> Unit,
     host: WidgetHostManager,
     onAdded: (Int) -> Unit,
     onRemove: (Int) -> Unit,
@@ -153,54 +169,100 @@ fun WidgetsPage(
         }
     }
 
-    Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.widgets_title),
-                modifier = Modifier.weight(1f),
-                fontSize = 26.sp,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
-            OutlinedButton(onClick = { editing = !editing }, modifier = Modifier.height(52.dp)) {
-                Text(stringResource(if (editing) R.string.widgets_done else R.string.widgets_edit), fontSize = 18.sp)
-            }
-            Spacer(Modifier.width(12.dp))
-            Button(onClick = { showPicker = true }, modifier = Modifier.height(52.dp)) {
-                Text(stringResource(R.string.widgets_add), fontSize = 18.sp)
-            }
-        }
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // O launcher mede a área útil da tela e sugere grades que cabem nela.
+        val areaW = maxWidth.value
+        val areaH = (maxHeight.value - CHROME_DP).coerceAtLeast(120f)
+        val options = remember(areaW, areaH) { gridOptions(areaW, areaH) }
+        val current = if (grid != null) GridOption(grid.first, grid.second) else options[2]
+        val cellW = (areaW - GAP_DP * (current.cols - 1)) / current.cols
+        val cellH = (areaH - GAP_DP * (current.rows - 1)) / current.rows
 
-        message?.let {
-            Text(stringResource(it), fontSize = 16.sp, color = MaterialTheme.colorScheme.error)
-        }
-
-        if (ids.isEmpty()) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.widgets_empty),
-                    fontSize = 20.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    stringResource(R.string.widgets_title),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 26.sp,
+                    color = MaterialTheme.colorScheme.onBackground,
                 )
+                OutlinedButton(onClick = { editing = !editing }, modifier = Modifier.height(52.dp)) {
+                    Text(stringResource(if (editing) R.string.widgets_done else R.string.widgets_edit), fontSize = 18.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Button(onClick = { showPicker = true }, modifier = Modifier.height(52.dp)) {
+                    Text(stringResource(R.string.widgets_add), fontSize = 18.sp)
+                }
             }
-        } else {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
-                    ids.forEachIndexed { index, id ->
-                        WidgetCard(
-                            id = id,
-                            host = host,
-                            size = sizes[id],
-                            editing = editing,
-                            isFirst = index == 0,
-                            isLast = index == ids.lastIndex,
-                            onRemove = { onRemove(id) },
-                            onResize = { w, h -> onResize(id, w, h) },
-                            onMove = { delta -> onMove(id, delta) },
-                        )
+
+            // Escolha da grade: quanto maior a célula, maiores os widgets.
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.grid_title, areaW.toInt(), areaH.toInt()),
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.width(150.dp),
+                )
+                options.forEachIndexed { index, option ->
+                    val selected = option == current
+                    val label: @Composable () -> Unit = {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(stringResource(GridLabels[index]), fontSize = 12.sp)
+                            Text("${option.cols} × ${option.rows}", fontSize = 18.sp)
+                        }
+                    }
+                    if (selected) {
+                        Button(
+                            onClick = { onGrid(option.cols, option.rows) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.height(56.dp),
+                        ) { label() }
+                    } else {
+                        OutlinedButton(
+                            onClick = { onGrid(option.cols, option.rows) },
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                            modifier = Modifier.height(56.dp),
+                        ) { label() }
+                    }
+                }
+            }
+
+            message?.let {
+                Text(stringResource(it), fontSize = 16.sp, color = MaterialTheme.colorScheme.error)
+            }
+
+            if (ids.isEmpty()) {
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Text(
+                        stringResource(R.string.widgets_empty),
+                        fontSize = 20.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            } else {
+                Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(GAP_DP.dp),
+                        verticalArrangement = Arrangement.spacedBy(GAP_DP.dp),
+                    ) {
+                        ids.forEachIndexed { index, id ->
+                            WidgetCard(
+                                id = id,
+                                host = host,
+                                span = sizes[id],
+                                cellW = cellW,
+                                cellH = cellH,
+                                cols = current.cols,
+                                rows = current.rows,
+                                editing = editing,
+                                isFirst = index == 0,
+                                isLast = index == ids.lastIndex,
+                                onRemove = { onRemove(id) },
+                                onResize = { w, h -> onResize(id, w, h) },
+                                onMove = { delta -> onMove(id, delta) },
+                            )
+                        }
                     }
                 }
             }
@@ -224,7 +286,11 @@ fun WidgetsPage(
 private fun WidgetCard(
     id: Int,
     host: WidgetHostManager,
-    size: Pair<Int, Int>?,
+    span: Pair<Int, Int>?,
+    cellW: Float,
+    cellH: Float,
+    cols: Int,
+    rows: Int,
     editing: Boolean,
     isFirst: Boolean,
     isLast: Boolean,
@@ -234,17 +300,28 @@ private fun WidgetCard(
 ) {
     val density = LocalContext.current.resources.displayMetrics.density
     val info = remember(id) { host.info(id) }
-    val cellsW = size?.first ?: naturalCells(info?.minWidth ?: 0, density, 4)
-    val cellsH = size?.second ?: naturalCells(info?.minHeight ?: 0, density, 2)
-    val widthDp = cellDp(cellsW)
-    val heightDp = cellDp(cellsH)
+
+    // Tamanho "de projeto" do widget (o que ele pediria num celular), em dp.
+    val naturalW = (info?.minWidth ?: 0).let { if (it > 0) it / density else 250f }
+    val naturalH = (info?.minHeight ?: 0).let { if (it > 0) it / density else 110f }
+
+    // Quantas células ocupa: o que o usuário escolheu ou o suficiente para caber o tamanho de projeto.
+    val spanW = (span?.first ?: ceil(naturalW / cellW).toInt()).coerceIn(1, cols)
+    val spanH = (span?.second ?: ceil(naturalH / cellH).toInt()).coerceIn(1, maxOf(rows, 1))
+    val targetW = spanW * cellW + (spanW - 1) * GAP_DP
+    val targetH = spanH * cellH + (spanH - 1) * GAP_DP
+
+    // Ampliação uniforme: o conteúdo do widget cresce para preencher a célula.
+    val scale = minOf(targetW / naturalW, targetH / naturalH).coerceIn(0.5f, 3f)
+    val logicalW = (targetW / scale).toInt()
+    val logicalH = (targetH / scale).toInt()
 
     Column(
-        Modifier.width(maxOf(widthDp, if (editing) 280 else 0).dp),
+        Modifier.width(maxOf(targetW, if (editing) 280f else 0f).dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Box(
-            Modifier.size(widthDp.dp, heightDp.dp)
+            Modifier.size(targetW.dp, targetH.dp)
                 .clip(RoundedCornerShape(16.dp))
                 .background(MaterialTheme.colorScheme.surface)
         ) {
@@ -254,9 +331,15 @@ private fun WidgetCard(
                 }
             } else {
                 AndroidView(
-                    factory = { ctx -> host.createView(ctx, id) ?: View(ctx) },
-                    update = { view ->
-                        (view as? AppWidgetHostView)?.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
+                    factory = { ctx ->
+                        ScaledWidgetFrame(ctx).also { frame ->
+                            host.createView(ctx, id)?.let { frame.setContent(it) }
+                        }
+                    },
+                    update = { frame ->
+                        frame.contentScale = scale
+                        (frame.getChildAt(0) as? AppWidgetHostView)
+                            ?.updateAppWidgetSize(null, logicalW, logicalH, logicalW, logicalH)
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -277,15 +360,17 @@ private fun WidgetCard(
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     SizeRow(
                         label = stringResource(R.string.widget_width),
-                        value = cellsW,
-                        onLess = { onResize(cellsW - 1, cellsH) },
-                        onMore = { onResize(cellsW + 1, cellsH) },
+                        value = spanW,
+                        max = cols,
+                        onLess = { onResize(spanW - 1, spanH) },
+                        onMore = { onResize(spanW + 1, spanH) },
                     )
                     SizeRow(
                         label = stringResource(R.string.widget_height),
-                        value = cellsH,
-                        onLess = { onResize(cellsW, cellsH - 1) },
-                        onMore = { onResize(cellsW, cellsH + 1) },
+                        value = spanH,
+                        max = maxOf(rows, 1),
+                        onLess = { onResize(spanW, spanH - 1) },
+                        onMore = { onResize(spanW, spanH + 1) },
                     )
                     Row(
                         Modifier.fillMaxWidth(),
@@ -311,7 +396,7 @@ private fun WidgetCard(
 }
 
 @Composable
-private fun SizeRow(label: String, value: Int, onLess: () -> Unit, onMore: () -> Unit) {
+private fun SizeRow(label: String, value: Int, max: Int, onLess: () -> Unit, onMore: () -> Unit) {
     Row(
         Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -323,7 +408,7 @@ private fun SizeRow(label: String, value: Int, onLess: () -> Unit, onMore: () ->
                 Icon(Icons.Filled.Remove, stringResource(R.string.widget_size_less))
             }
             Text("$value", fontSize = 18.sp, color = MaterialTheme.colorScheme.onSurface)
-            SmallButton(enabled = value < 10, onClick = onMore) {
+            SmallButton(enabled = value < max, onClick = onMore) {
                 Icon(Icons.Filled.Add, stringResource(R.string.widget_size_more))
             }
         }

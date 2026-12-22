@@ -4,6 +4,8 @@ import android.app.AppOpsManager
 import android.app.usage.UsageStatsManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.os.SystemClock
 import android.os.PowerManager
 import android.os.Process
 import java.text.SimpleDateFormat
@@ -113,9 +115,27 @@ object ForegroundGuard {
     /** Motivo para trazer o launcher de volta, ou null para não fazer nada. */
     fun decide(context: Context): String? {
         if (hasUsageAccess(context)) {
-            val top = topPackage(context)
-            return if (top != null && !isTransient(top) && top in homePackages(context)) "launcher original ($top) na frente" else null
+            val info = topInfo(context)
+            val top = info?.pkg
+            if (top != null && !isTransient(top) && top in homePackages(context)) {
+                return "launcher original ($top) na frente"
+            }
+            // Ao acordar, o firmware também pode abrir um app DELE (música, rádio) em vez do launcher.
+            // Só tomamos de volta se o Aurora estava na frente ao desligar e esse app abriu junto com o
+            // recomeço do nosso processo (ou seja, foi o firmware, não você).
+            val processStart = System.currentTimeMillis() -
+                (SystemClock.elapsedRealtime() - Process.getStartElapsedRealtime())
+            if (info != null && top != null && info.atMillis >= processStart - 5_000 &&
+                AppState.wasTop(context) && isSystemApp(context, top)
+            ) {
+                return "app do sistema ($top) abriu ao ligar e o Aurora estava na frente ao desligar"
+            }
+            return null
         }
         return if (AppState.wasTop(context)) "Aurora estava na frente quando foi encerrado" else null
     }
+
+    private fun isSystemApp(context: Context, pkg: String): Boolean = runCatching {
+        (context.packageManager.getApplicationInfo(pkg, 0).flags and ApplicationInfo.FLAG_SYSTEM) != 0
+    }.getOrDefault(false)
 }

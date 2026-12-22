@@ -110,6 +110,11 @@ app/src/main/java/app/aurora/drive/
   Prioridade no Automático: farol > sensor de luz > horário.
 - **Cor de destaque personalizada** (arco-íris, cores prontas, intensidade e brilho; também no editor do celular com seletor de cor).
 
+## v0.5.1
+- Widgets em **grade**: o launcher mede a área útil e oferece 5 grades (de "muito grande" a "muito pequena"); o conteúdo de cada widget é ampliado
+  para preencher as células (ScaledWidgetFrame). Largura/altura no modo Editar agora são em células da grade.
+- Ao acordar, se o firmware abrir um app dele (ex.: com.tw.music) e o Aurora estava na frente ao desligar, o Aurora volta para frente.
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout
