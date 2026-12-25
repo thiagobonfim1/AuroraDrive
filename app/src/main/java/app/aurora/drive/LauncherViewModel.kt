@@ -8,11 +8,16 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import app.aurora.drive.data.AppEntry
 import app.aurora.drive.data.AppRepository
+import app.aurora.drive.data.ButtonColorApplier
+import app.aurora.drive.data.ButtonColorLearner
+import app.aurora.drive.data.ButtonColorSource
 import app.aurora.drive.data.DiagnosticReport
 import app.aurora.drive.data.EditorServer
 import app.aurora.drive.data.HeadlightDetector
 import app.aurora.drive.data.HeadlightMonitor
+import app.aurora.drive.data.ColorMatch
 import app.aurora.drive.data.HeadlightSource
+import app.aurora.drive.data.SnapshotReport
 import app.aurora.drive.data.LightSensorMonitor
 import app.aurora.drive.data.MediaRepository
 import app.aurora.drive.data.SettingsStore
@@ -23,7 +28,9 @@ import app.aurora.drive.service.AppVisibility
 import app.aurora.drive.service.BootStartService
 import app.aurora.drive.service.ForegroundGuard
 import app.aurora.drive.service.WakeMonitorService
+import androidx.compose.ui.graphics.toArgb
 import app.aurora.drive.ui.theme.ThemeMode
+import app.aurora.drive.ui.theme.accentColor
 import app.aurora.drive.ui.theme.isValidAccent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
@@ -52,6 +59,7 @@ data class Diagnostics(
     val canOverlay: Boolean = false,
     val locationGranted: Boolean = false,
     val usageAccess: Boolean = false,
+    val canWriteSettings: Boolean = false,
 )
 
 /** Estado do editor no celular (mostrado em Ajustes). */
@@ -66,6 +74,15 @@ enum class ExportStatus { NONE, OK, ERROR, NO_PICKER }
 
 /** Passos do assistente que aprende o sinal do farol. */
 enum class CalStep { CLOSED, INTRO, OFF1, ON, OFF2, RESULT }
+
+/** Passos do assistente que aprende onde a central guarda a cor dos botões (app "Cor"). */
+enum class ColorStep { CLOSED, INTRO, RED, GREEN, BLUE, RESULT }
+
+data class ColorLearnUi(
+    val step: ColorStep = ColorStep.CLOSED,
+    val busy: Boolean = false,
+    val match: ColorMatch? = null,
+)
 
 data class CalibrationUi(
     val step: CalStep = CalStep.CLOSED,
@@ -236,10 +253,12 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             "Partida automática: ${startupEnabled.value}; apps=${startupSlots.value}",
             "Tema: ${themeMode.value} / ${accentId.value}",
             "Barra de apps: ${dockPackages.value}",
+            "Cor dos botões: ${buttonColorSource.value?.id ?: "nao aprendida"} (${buttonColorSource.value?.fmt ?: "-"}); sincronizar=${syncButtonColor.value}",
             "Farol: ${headlightSource.value?.id ?: "nao calibrado"} (ligado=${headlightSource.value?.onValue ?: "-"}); estado agora=${lightsOn.value}",
         ),
         events = eventLog.value,
         apps = allApps.value,
+        extra = headlightReport.value + "\n" + colorReport.value,
     )
 
     fun exportReport(uri: Uri) {
@@ -300,6 +319,91 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         if (from < 0 || to < 0 || to >= list.size) return
         list.add(to, list.removeAt(from))
         viewModelScope.launch { settings.setWidgetIds(list) }
+    }
+
+    // ---------- Cor dos botões da central (app "Cor") ----------
+    val headlightReport: StateFlow<String> =
+        settings.headlightReport.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+    val colorReport: StateFlow<String> =
+        settings.colorReport.stateIn(viewModelScope, SharingStarted.Eagerly, "")
+
+    val buttonColorSource: StateFlow<ButtonColorSource?> =
+        combine(settings.buttonColorId, settings.buttonColorFmt) { id, fmt ->
+            if (id != null && fmt != null) ButtonColorSource(id, fmt) else null
+        }.stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val syncButtonColor: StateFlow<Boolean> =
+        settings.buttonColorSync.stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
+    private val _colorLearn = MutableStateFlow(ColorLearnUi())
+    val colorLearn: StateFlow<ColorLearnUi> = _colorLearn.asStateFlow()
+    private val colorSnaps = mutableListOf<Map<String, String>>()
+
+    fun openColorApp() = launch(COLOR_APP_PACKAGE)
+
+    fun startColorLearning() {
+        colorSnaps.clear()
+        _colorLearn.value = ColorLearnUi(step = ColorStep.INTRO)
+    }
+
+    fun cancelColorLearning() {
+        _colorLearn.value = ColorLearnUi()
+    }
+
+    fun colorLearningNext() {
+        val ui = _colorLearn.value
+        if (ui.busy) return
+        when (ui.step) {
+            ColorStep.INTRO -> _colorLearn.value = ui.copy(step = ColorStep.RED)
+            ColorStep.RED, ColorStep.GREEN, ColorStep.BLUE -> viewModelScope.launch {
+                _colorLearn.value = ui.copy(busy = true)
+                colorSnaps.add(headlightDetector.snapshot())
+                if (ui.step != ColorStep.BLUE) {
+                    _colorLearn.value = ColorLearnUi(step = if (ui.step == ColorStep.RED) ColorStep.GREEN else ColorStep.BLUE)
+                } else {
+                    val match = ButtonColorLearner.find(colorSnaps[0], colorSnaps[1], colorSnaps[2])
+                    val summary = SnapshotReport.build(
+                        "Aprendizagem da cor dos botões (vermelho / verde / azul no app Cor):",
+                        listOf("vermelho", "verde", "azul"),
+                        colorSnaps.toList(),
+                    ) + "  Formato de cor reconhecido: " +
+                        (match?.let { "${it.id} (${it.kind}) ${it.red} | ${it.green} | ${it.blue}" } ?: "nenhum") + "\n"
+                    settings.setColorReport(summary)
+                    _colorLearn.value = ColorLearnUi(step = ColorStep.RESULT, match = match)
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    fun confirmColorMatch() {
+        val match = _colorLearn.value.match ?: return
+        viewModelScope.launch {
+            settings.setButtonColor(match.id, match.fmt)
+            settings.setButtonColorSync(true)
+        }
+        cancelColorLearning()
+    }
+
+    fun setSyncButtonColor(enabled: Boolean) {
+        viewModelScope.launch { settings.setButtonColorSync(enabled) }
+    }
+
+    fun forgetButtonColor() {
+        viewModelScope.launch { settings.clearButtonColor() }
+    }
+
+    fun applyButtonColorNow() {
+        val source = buttonColorSource.value ?: return
+        viewModelScope.launch { applyButtonColor(source) }
+    }
+
+    private suspend fun applyButtonColor(source: ButtonColorSource) {
+        val rgb = accentColor(accentId.value).toArgb() and 0xFFFFFF
+        val result = withContext(Dispatchers.IO) {
+            ButtonColorApplier.apply(getApplication<Application>(), source, rgb)
+        }
+        settings.appendEvent("cor|${System.currentTimeMillis()}|$result")
     }
 
     // ---------- Aparência (tema) ----------
@@ -372,6 +476,14 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 _calibration.value = ui.copy(busy = true)
                 val off2 = headlightDetector.snapshot()
                 val found = headlightDetector.candidates(snapOff1, snapOn, off2)
+                val summary = SnapshotReport.build(
+                    "Calibragem do farol (desligado / ligado / desligado):",
+                    listOf("desligado", "ligado", "desligado2"),
+                    listOf(snapOff1, snapOn, off2),
+                ) + "  Candidatos: " + (found.take(6).joinToString("; ") {
+                    "${it.id} ${it.offValue}->${it.onValue}" + if (it.reverted) "" else " (nao voltou)"
+                }.ifBlank { "nenhum" }) + "\n"
+                settings.setHeadlightReport(summary)
                 _calibration.value = CalibrationUi(step = CalStep.RESULT, candidates = found)
             }
             else -> Unit
@@ -482,6 +594,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
             canOverlay = Settings.canDrawOverlays(getApplication<Application>()),
             locationGranted = weatherRepo.hasLocationPermission(),
             usageAccess = ForegroundGuard.hasUsageAccess(getApplication<Application>()),
+            canWriteSettings = Settings.System.canWrite(getApplication<Application>()),
         )
     }
 
@@ -489,6 +602,11 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         // Liga o sensor de luz só quando o tema está em "Automático".
         viewModelScope.launch {
             themeMode.collect { if (it == ThemeMode.AUTO) light.start() else light.stop() }
+        }
+        // Mantém a cor dos botões da central igual à cor de destaque, se o usuário ativou.
+        viewModelScope.launch {
+            combine(accentId, buttonColorSource, syncButtonColor) { _, source, sync -> if (sync) source else null }
+                .collect { source -> if (source != null) applyButtonColor(source) }
         }
         // Lê o sinal do farol só quando o tema está em "Automático" e a central foi calibrada.
         viewModelScope.launch {
@@ -551,6 +669,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
 
     companion object {
         const val MAX_DOCK = 6
+        private const val COLOR_APP_PACKAGE = "com.tw.color"
         private const val WEATHER_TTL_MS = 30 * 60 * 1000L
         private const val EDITOR_TIMEOUT_MS = 10 * 60 * 1000L
         private val EDITOR_PORTS = listOf(8080, 8765, 8899)

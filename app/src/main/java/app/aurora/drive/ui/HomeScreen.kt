@@ -153,6 +153,7 @@ fun HomeScreen(vm: LauncherViewModel) {
                 onCalNext = vm::calibrationNext,
                 onCalCancel = vm::cancelCalibration,
                 onCalChoose = vm::chooseHeadlight,
+                extra = { ButtonColorSection(vm) },
                 editor = editor,
                 onStartEditor = vm::startEditor,
                 onStopEditor = vm::stopEditor,

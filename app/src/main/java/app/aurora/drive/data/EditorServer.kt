@@ -26,6 +26,7 @@ class EditorServer(
     private val loadPage: () -> ByteArray,
     private val getState: () -> String,
     private val getReport: () -> String,
+    private val getApk: (String) -> ByteArray?,
     private val applyState: suspend (String) -> Boolean,
 ) {
     private enum class PinResult { OK, WRONG, LOCKED }
@@ -93,6 +94,23 @@ class EditorServer(
                 method == "GET" && path == "/" ->
                     respond(out, 200, "OK", "text/html; charset=utf-8", loadPage())
 
+                path == "/api/apk" -> when (checkPin(query)) {
+                    PinResult.LOCKED -> respondText(out, 429, "Too Many Requests", "{\"error\":\"locked\"}")
+                    PinResult.WRONG -> respondText(out, 401, "Unauthorized", "{\"error\":\"pin\"}")
+                    PinResult.OK -> {
+                        val pkg = query.split('&').firstOrNull { it.startsWith("pkg=") }?.substringAfter('=').orEmpty()
+                        val bytes = if (PACKAGE_NAME.matches(pkg)) getApk(pkg) else null
+                        if (bytes == null) {
+                            respondText(out, 404, "Not Found", "{\"error\":\"apk\"}")
+                        } else {
+                            respond(
+                                out, 200, "OK", "application/vnd.android.package-archive", bytes,
+                                "Content-Disposition: attachment; filename=\"$pkg.apk\"\r\n",
+                            )
+                        }
+                    }
+                }
+
                 path == "/api/report" -> when (checkPin(query)) {
                     PinResult.LOCKED -> respondText(out, 429, "Too Many Requests", "{\"error\":\"locked\"}")
                     PinResult.WRONG -> respondText(out, 401, "Unauthorized", "{\"error\":\"pin\"}")
@@ -148,11 +166,14 @@ class EditorServer(
     private fun respondText(out: OutputStream, code: Int, status: String, json: String) =
         respond(out, code, status, "application/json; charset=utf-8", json.toByteArray(Charsets.UTF_8))
 
-    private fun respond(out: OutputStream, code: Int, status: String, type: String, body: ByteArray) {
+    private fun respond(
+        out: OutputStream, code: Int, status: String, type: String, body: ByteArray, extraHeaders: String = "",
+    ) {
         val head = "HTTP/1.1 $code $status\r\n" +
             "Content-Type: $type\r\n" +
             "Content-Length: ${body.size}\r\n" +
             "Cache-Control: no-store\r\n" +
+            extraHeaders +
             "Connection: close\r\n\r\n"
         out.write(head.toByteArray(Charsets.ISO_8859_1))
         out.write(body)
@@ -185,6 +206,7 @@ class EditorServer(
     companion object {
         private const val MAX_LINE = 8192
         private const val MAX_BODY = 200_000
+        private val PACKAGE_NAME = Regex("^[A-Za-z0-9_]+(\\.[A-Za-z0-9_]+)+$")
 
         /** Endereços IPv4 da central (Wi-Fi, hotspot...). O celular precisa estar na mesma rede. */
         fun localAddresses(): List<String> = runCatching {

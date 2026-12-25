@@ -108,7 +108,8 @@ fun CalibrationDialog(
                                         color = MaterialTheme.colorScheme.primary,
                                     )
                                     Text(
-                                        stringResource(R.string.cal_values, candidate.offValue, candidate.onValue),
+                                        stringResource(R.string.cal_values, candidate.offValue, candidate.onValue) +
+                                            if (candidate.reverted) "" else "  " + stringResource(R.string.cal_not_reverted),
                                         fontSize = 14.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )

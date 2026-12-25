@@ -107,6 +107,7 @@ fun SettingsScreen(
     onCalNext: () -> Unit,
     onCalCancel: () -> Unit,
     onCalChoose: (HeadlightDetector.Candidate) -> Unit,
+    extra: @Composable () -> Unit,
     editor: EditorUi,
     onStartEditor: () -> Unit,
     onStopEditor: () -> Unit,
@@ -161,6 +162,8 @@ fun SettingsScreen(
                 onCalibrate = onCalibrate,
                 onClearHeadlight = onClearHeadlight,
             )
+
+            extra()
 
             SectionTitle(stringResource(R.string.editor_title))
             EditorCard(editor, onStartEditor, onStopEditor)

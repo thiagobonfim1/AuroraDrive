@@ -8,6 +8,10 @@
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <!-- Ajuda a iniciar apps de partida (navegação/música) com mais confiabilidade. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+    <!-- Permissão especial (o usuário concede em Configurações): grava a cor dos botões da central. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
     <!-- Para o launcher se trazer para frente quando a central liga. -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- Permissão especial: o app só aparece em Configurações > Acesso ao uso se a declarar.

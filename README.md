@@ -115,6 +115,15 @@ app/src/main/java/app/aurora/drive/
   para preencher as células (ScaledWidgetFrame). Largura/altura no modo Editar agora são em células da grade.
 - Ao acordar, se o firmware abrir um app dele (ex.: com.tw.music) e o Aurora estava na frente ao desligar, o Aurora volta para frente.
 
+## v0.5.2
+- Widgets: a escolha da grade saiu da página e virou um **menu lateral** (botão "Grade c × l" no cabeçalho), com as 5 grades sugeridas pela medida da tela
+  e uma opção **personalizada** (colunas e linhas à escolha, com o tamanho aproximado da célula).
+
+- **Cor dos botões da central** (Ajustes): atalho para o app Cor (`com.tw.color`) e, opcionalmente, o Aurora Drive aprende em 3 passos
+  (vermelho, verde, azul) onde a central guarda essa cor e a sincroniza com a cor de destaque. Só grava depois de você permitir
+  "Modificar configurações do sistema" e confirmar o sinal aprendido.
+- A calibragem do farol agora indica quando uma configuração candidata não voltou ao valor original.
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

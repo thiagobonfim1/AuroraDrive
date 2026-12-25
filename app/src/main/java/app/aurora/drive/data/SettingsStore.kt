@@ -33,6 +33,11 @@ class SettingsStore(private val context: Context) {
     private val widgetSizesKey = stringPreferencesKey("widget_spans")
     private val headlightIdKey = stringPreferencesKey("headlight_id")
     private val headlightOnKey = stringPreferencesKey("headlight_on")
+    private val headlightReportKey = stringPreferencesKey("headlight_report")
+    private val colorReportKey = stringPreferencesKey("color_report")
+    private val buttonColorIdKey = stringPreferencesKey("button_color_id")
+    private val buttonColorFmtKey = stringPreferencesKey("button_color_fmt")
+    private val buttonColorSyncKey = booleanPreferencesKey("button_color_sync")
     private val pauseUntilKey = longPreferencesKey("pause_until")
 
     /** null = o usuário nunca configurou a barra (usa o padrão). */
@@ -186,5 +191,41 @@ class SettingsStore(private val context: Context) {
 
     suspend fun setWidgetGrid(cols: Int, rows: Int) {
         context.dataStore.edit { it[widgetGridKey] = "$cols:$rows" }
+    }
+
+    /** Texto com o que foi observado na última calibragem (vai para o relatório de diagnóstico). */
+    val headlightReport: Flow<String> = context.dataStore.data.map { it[headlightReportKey].orEmpty() }
+    val colorReport: Flow<String> = context.dataStore.data.map { it[colorReportKey].orEmpty() }
+
+    suspend fun setHeadlightReport(text: String) {
+        context.dataStore.edit { it[headlightReportKey] = text }
+    }
+
+    suspend fun setColorReport(text: String) {
+        context.dataStore.edit { it[colorReportKey] = text }
+    }
+
+    /** Configuração onde a central guarda a cor dos botões (aprendida com o app "Cor"). */
+    val buttonColorId: Flow<String?> = context.dataStore.data.map { it[buttonColorIdKey] }
+    val buttonColorFmt: Flow<String?> = context.dataStore.data.map { it[buttonColorFmtKey] }
+    val buttonColorSync: Flow<Boolean> = context.dataStore.data.map { it[buttonColorSyncKey] ?: false }
+
+    suspend fun setButtonColor(id: String, fmt: String) {
+        context.dataStore.edit { prefs ->
+            prefs[buttonColorIdKey] = id
+            prefs[buttonColorFmtKey] = fmt
+        }
+    }
+
+    suspend fun setButtonColorSync(enabled: Boolean) {
+        context.dataStore.edit { it[buttonColorSyncKey] = enabled }
+    }
+
+    suspend fun clearButtonColor() {
+        context.dataStore.edit { prefs ->
+            prefs.remove(buttonColorIdKey)
+            prefs.remove(buttonColorFmtKey)
+            prefs[buttonColorSyncKey] = false
+        }
     }
 }

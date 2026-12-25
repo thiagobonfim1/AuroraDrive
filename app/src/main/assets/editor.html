@@ -84,6 +84,16 @@
       <div class="muted">O backup guarda barra de apps, partida automática e aparência. Depois de restaurar, toque em Salvar.</div>
     </section>
 
+    <section>
+      <h2>Análise de apps da central</h2>
+      <div class="muted">Baixa o arquivo APK de um app instalado (por exemplo, o app "Cor" que muda a cor das luzes dos botões), para estudar como ele fala com a placa do carro.</div>
+      <div class="row">
+        <input id="pkg" type="text" value="com.tw.color" class="grow">
+        <button id="apk">Baixar APK</button>
+      </div>
+      <div class="muted">Sugestões: com.tw.color (Cor) · com.dofun.carsetting (Ajustes) · com.tw.music (Música)</div>
+    </section>
+
     <div class="row"><button class="primary grow" id="save">Salvar na central</button></div>
   </div>
   <div id="msg"></div>
@@ -252,6 +262,12 @@ $('report').onclick = function () {
     a.download = 'aurora-relatorio.txt';
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
   }).catch(function (e) { showMsg(e.message, false); });
+};
+
+$('apk').onclick = function () {
+  var pkg = $('pkg').value.trim();
+  if (!pkg) { return; }
+  window.location = '/api/apk?pkg=' + encodeURIComponent(pkg) + '&pin=' + encodeURIComponent(pin);
 };
 
 $('restore').onclick = function () { $('file').click(); };

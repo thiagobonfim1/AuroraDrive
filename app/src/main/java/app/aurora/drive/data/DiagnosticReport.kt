@@ -26,6 +26,7 @@ object DiagnosticReport {
         config: List<String>,
         events: List<String>,
         apps: List<AppEntry>,
+        extra: String = "",
     ): String {
         val sb = StringBuilder()
         val dateFormat = SimpleDateFormat("dd/MM/yyyy HH:mm:ss", Locale.getDefault())
@@ -96,6 +97,14 @@ object DiagnosticReport {
             val time = parts.getOrNull(1)?.toLongOrNull()?.let { dateFormat.format(Date(it)) } ?: "--"
             line("$time  ${parts.getOrNull(0).orEmpty()}  ${parts.getOrNull(2).orEmpty()}")
         }
+        line()
+
+        line("--- Última aprendizagem (farol / cor dos botões) ---")
+        line(extra.ifBlank { "(ainda não feita)" })
+        line()
+
+        line("--- Nós do firmware Topway em /sys/class/tw ---")
+        line(runCatching { SysfsScanner.describe() }.getOrDefault("  (erro ao ler)"))
         line()
 
         line("--- Apps instaláveis com ícone (pacote — nome) ---")

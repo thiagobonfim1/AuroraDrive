@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -33,6 +34,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowBack
 import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Close
@@ -52,6 +54,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
@@ -84,7 +87,7 @@ private fun gridOptions(areaW: Float, areaH: Float): List<GridOption> =
     }
 
 private const val GAP_DP = 12f
-private const val CHROME_DP = 160f // cabeçalho + linha de grade + espaçamentos
+private const val CHROME_DP = 96f // cabeçalho + espaçamentos
 
 /** Segunda "página" da tela inicial: widgets de outros apps, com adicionar, mover, redimensionar e remover. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -105,6 +108,7 @@ fun WidgetsPage(
     var showPicker by remember { mutableStateOf(false) }
     var pending by remember { mutableStateOf<Pair<Int, AppWidgetProviderInfo>?>(null) }
     var message by remember { mutableStateOf<Int?>(null) }
+    var gridMenu by remember { mutableStateOf(false) }
 
     // 3) Tela de configuração do widget (se ele tiver uma). Só vale se o resultado for OK.
     val configLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -186,44 +190,18 @@ fun WidgetsPage(
                     fontSize = 26.sp,
                     color = MaterialTheme.colorScheme.onBackground,
                 )
+                OutlinedButton(onClick = { gridMenu = !gridMenu }, modifier = Modifier.height(52.dp)) {
+                    Icon(Icons.Filled.Apps, contentDescription = null, modifier = Modifier.size(24.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.grid_button, current.cols, current.rows), fontSize = 18.sp)
+                }
+                Spacer(Modifier.width(12.dp))
                 OutlinedButton(onClick = { editing = !editing }, modifier = Modifier.height(52.dp)) {
                     Text(stringResource(if (editing) R.string.widgets_done else R.string.widgets_edit), fontSize = 18.sp)
                 }
                 Spacer(Modifier.width(12.dp))
                 Button(onClick = { showPicker = true }, modifier = Modifier.height(52.dp)) {
                     Text(stringResource(R.string.widgets_add), fontSize = 18.sp)
-                }
-            }
-
-            // Escolha da grade: quanto maior a célula, maiores os widgets.
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(R.string.grid_title, areaW.toInt(), areaH.toInt()),
-                    fontSize = 14.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.width(150.dp),
-                )
-                options.forEachIndexed { index, option ->
-                    val selected = option == current
-                    val label: @Composable () -> Unit = {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text(stringResource(GridLabels[index]), fontSize = 12.sp)
-                            Text("${option.cols} × ${option.rows}", fontSize = 18.sp)
-                        }
-                    }
-                    if (selected) {
-                        Button(
-                            onClick = { onGrid(option.cols, option.rows) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.height(56.dp),
-                        ) { label() }
-                    } else {
-                        OutlinedButton(
-                            onClick = { onGrid(option.cols, option.rows) },
-                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            modifier = Modifier.height(56.dp),
-                        ) { label() }
-                    }
                 }
             }
 
@@ -267,6 +245,18 @@ fun WidgetsPage(
                 }
             }
         }
+
+        if (gridMenu) {
+            GridMenu(
+                options = options,
+                current = current,
+                areaW = areaW,
+                areaH = areaH,
+                onPick = onGrid,
+                onClose = { gridMenu = false },
+                modifier = Modifier.align(Alignment.CenterEnd),
+            )
+        }
     }
 
     if (showPicker) {
@@ -279,6 +269,106 @@ fun WidgetsPage(
             },
             onDismiss = { showPicker = false },
         )
+    }
+}
+
+/** Menu lateral: grades sugeridas pela medida da tela e a opção personalizada (colunas × linhas). */
+@Composable
+private fun GridMenu(
+    options: List<GridOption>,
+    current: GridOption,
+    areaW: Float,
+    areaH: Float,
+    onPick: (cols: Int, rows: Int) -> Unit,
+    onClose: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier.width(340.dp).fillMaxHeight(),
+        shape = RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        shadowElevation = 16.dp,
+    ) {
+        Column(
+            Modifier.padding(16.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(R.string.grid_menu_title),
+                    modifier = Modifier.weight(1f),
+                    fontSize = 22.sp,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                IconButton(onClick = onClose, modifier = Modifier.size(48.dp)) {
+                    Icon(Icons.Filled.Close, stringResource(R.string.cal_close))
+                }
+            }
+            Text(
+                stringResource(R.string.grid_title, areaW.toInt(), areaH.toInt()),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+
+            options.forEachIndexed { index, option ->
+                val selected = option == current
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(
+                            if (selected) MaterialTheme.colorScheme.primary.copy(alpha = 0.2f) else Color.Transparent
+                        )
+                        .clickable { onPick(option.cols, option.rows) }
+                        .padding(12.dp)
+                ) {
+                    Text(
+                        stringResource(GridLabels[index]),
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Text(
+                        "${option.cols} × ${option.rows}",
+                        fontSize = 22.sp,
+                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+            }
+
+            Text(
+                stringResource(R.string.grid_custom_title),
+                fontSize = 18.sp,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+            SizeRow(
+                label = stringResource(R.string.grid_cols),
+                value = current.cols,
+                max = 24,
+                onLess = { onPick(current.cols - 1, current.rows) },
+                onMore = { onPick(current.cols + 1, current.rows) },
+            )
+            SizeRow(
+                label = stringResource(R.string.grid_rows),
+                value = current.rows,
+                max = 12,
+                onLess = { onPick(current.cols, current.rows - 1) },
+                onMore = { onPick(current.cols, current.rows + 1) },
+            )
+            Text(
+                stringResource(
+                    R.string.grid_cell_size,
+                    (areaW / current.cols).toInt(),
+                    (areaH / current.rows).toInt(),
+                ),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+            Text(
+                stringResource(R.string.grid_custom_hint),
+                fontSize = 13.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

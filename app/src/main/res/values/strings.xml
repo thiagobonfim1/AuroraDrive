@@ -154,4 +154,30 @@
     <string name="grid_m">Média</string>
     <string name="grid_s">Pequena</string>
     <string name="grid_xs">Muito pequena</string>
+    <string name="grid_button">Grade %1$d × %2$d</string>
+    <string name="grid_menu_title">Tamanho da grade</string>
+    <string name="grid_custom_title">Personalizada</string>
+    <string name="grid_cols">Colunas</string>
+    <string name="grid_rows">Linhas</string>
+    <string name="grid_cell_size">Cada célula: cerca de %1$d × %2$d dp</string>
+    <string name="grid_custom_hint">Menos colunas e linhas = células maiores = widgets maiores. Mais = células menores, cabem mais widgets na tela.</string>
+    <string name="btncolor_title">Cor dos botões da central</string>
+    <string name="btncolor_desc">A central tem o app Cor, que muda a cor das luzes dos botões. Aqui você abre esse app e, se o Aurora Drive aprender onde a central guarda essa cor, ele pode deixar os botões na mesma cor de destaque que você escolheu.</string>
+    <string name="btncolor_open">Abrir o app Cor</string>
+    <string name="btncolor_learn">Aprender a cor dos botões</string>
+    <string name="btncolor_status">Cor lida de: %1$s</string>
+    <string name="btncolor_sync">Sincronizar com a cor de destaque</string>
+    <string name="btncolor_need_write">Para mudar a cor dos botões, permita \"Modificar configurações do sistema\" para o Aurora Drive.</string>
+    <string name="btncolor_apply">Aplicar agora</string>
+    <string name="btncolor_forget">Esquecer</string>
+    <string name="colorlearn_title">Aprender a cor dos botões</string>
+    <string name="colorlearn_intro">Vamos descobrir onde a central guarda a cor dos botões. Em 3 passos você escolhe no app Cor as cores vermelho, verde e azul (tons bem definidos) e volta aqui a cada passo.</string>
+    <string name="colorlearn_red">No app Cor, escolha VERMELHO para os botões. Depois volte e toque em Continuar.</string>
+    <string name="colorlearn_green">Agora escolha VERDE no app Cor, volte e toque em Continuar.</string>
+    <string name="colorlearn_blue">Agora escolha AZUL no app Cor, volte e toque em Continuar.</string>
+    <string name="colorlearn_found">Encontrei onde a central guarda a cor dos botões: %1$s</string>
+    <string name="colorlearn_samples">Valores vistos: vermelho %1$s · verde %2$s · azul %3$s</string>
+    <string name="colorlearn_none">Não achei nenhuma configuração que guardasse as três cores. A central deve gravar a cor por outro caminho (direto na placa do carro). Exporte o relatório e me envie.</string>
+    <string name="colorlearn_use">Usar este sinal</string>
+    <string name="cal_not_reverted">· não voltou ao valor de antes</string>
 </resources>
