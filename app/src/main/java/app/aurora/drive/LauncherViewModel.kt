@@ -2,6 +2,7 @@ package app.aurora.drive
 
 import android.app.Application
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.provider.Settings
 import androidx.lifecycle.AndroidViewModel
@@ -524,6 +525,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
                 loadPage = { getApplication<Application>().assets.open("editor.html").use { it.readBytes() } },
                 getState = { buildEditorState() },
                 getReport = { buildReport() },
+                getApk = { pkg -> readSystemApk(pkg) },
                 applyState = { raw -> applyEditorState(raw) },
             )
             val port = server.start(EDITOR_PORTS)
@@ -550,6 +552,18 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
         editorServer = null
         _editor.value = EditorUi()
     }
+
+    /**
+     * APK de um app DE SISTEMA da central (por exemplo, o app Cor), para estudar como ele fala com a placa do
+     * carro. Só apps de fábrica, com limite de tamanho; o servidor exige o PIN e só roda com o editor ligado.
+     */
+    @Suppress("DEPRECATION")
+    private fun readSystemApk(pkg: String): ByteArray? = runCatching {
+        val info = getApplication<Application>().packageManager.getApplicationInfo(pkg, 0)
+        val system = (info.flags and (ApplicationInfo.FLAG_SYSTEM or ApplicationInfo.FLAG_UPDATED_SYSTEM_APP)) != 0
+        val file = java.io.File(info.sourceDir)
+        if (system && file.length() in 1L..MAX_APK_BYTES) file.readBytes() else null
+    }.getOrNull()
 
     private fun buildEditorState(): String {
         val appsJson = JSONArray()
@@ -670,6 +684,7 @@ class LauncherViewModel(app: Application) : AndroidViewModel(app) {
     companion object {
         const val MAX_DOCK = 6
         private const val COLOR_APP_PACKAGE = "com.tw.color"
+        private const val MAX_APK_BYTES = 40L * 1024 * 1024
         private const val WEATHER_TTL_MS = 30 * 60 * 1000L
         private const val EDITOR_TIMEOUT_MS = 10 * 60 * 1000L
         private val EDITOR_PORTS = listOf(8080, 8765, 8899)
