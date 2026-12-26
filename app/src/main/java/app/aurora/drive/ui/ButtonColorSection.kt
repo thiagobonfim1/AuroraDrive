@@ -82,7 +82,7 @@ fun ButtonColorSection(vm: LauncherViewModel) {
                     )
                     Switch(checked = sync, onCheckedChange = vm::setSyncButtonColor)
                 }
-                if (!diagnostics.canWriteSettings) {
+                if (!diagnostics.canWriteSettings && source?.id?.startsWith("system:") == true) {
                     Text(
                         stringResource(R.string.btncolor_need_write),
                         fontSize = 14.sp,

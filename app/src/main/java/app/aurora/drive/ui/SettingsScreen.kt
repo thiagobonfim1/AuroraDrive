@@ -532,6 +532,11 @@ private fun BootCard(
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            Text(
+                stringResource(R.string.boot_sleep_tip),
+                fontSize = 14.sp,
+                color = MaterialTheme.colorScheme.primary,
+            )
             if (!canOverlay) {
                 Text(
                     stringResource(R.string.boot_need_overlay),

@@ -124,6 +124,11 @@ app/src/main/java/app/aurora/drive/
   "Modificar configurações do sistema" e confirmar o sinal aprendido.
 - A calibragem do farol agora indica quando uma configuração candidata não voltou ao valor original.
 
+## v0.5.3
+- **Cor dos botões**: agora grava no nó `/sys/class/tw/misc/led` (o que o app Cor da central faz: `0x00RRGGBB`, com o branco puro trocado por `0x78B4D2`) e mantém a cópia `COLOR_VALUE`.
+  Antes só a cópia era gravada, então os botões não mudavam. A cor é reaplicada ao ligar/acordar (o app Cor devolve a cor dele a cada ligada).
+- Dica de Ajustes: "Hibernar software" da central (lista de apps que não são encerrados ao dormir).
+
 ## Próximos passos (roadmap)
 - [ ] Tema claro/escuro automático (sensor de luz / sinal do farol) e temas do usuário
 - [ ] Editor de layout no celular (QR code/Wi-Fi) e backup/restauração de layout

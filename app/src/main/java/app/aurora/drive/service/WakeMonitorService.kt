@@ -14,6 +14,7 @@ import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import app.aurora.drive.R
+import app.aurora.drive.data.ButtonColorSync
 import app.aurora.drive.data.SettingsStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -64,6 +65,10 @@ class WakeMonitorService : Service() {
             val settings = SettingsStore(applicationContext)
             settings.appendEvent("$action|$now|ouvido")
             if (action in NO_LAUNCH) return@launch
+            launch {
+                delay(5_000)
+                ButtonColorSync.reapply(applicationContext, "ao acordar")
+            }
             if (!settings.forceHome.first()) return@launch
             if (now - lastTrigger < DEBOUNCE_MS) return@launch
             lastTrigger = now

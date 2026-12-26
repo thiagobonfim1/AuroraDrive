@@ -180,4 +180,5 @@
     <string name="colorlearn_none">Não achei nenhuma configuração que guardasse as três cores. A central deve gravar a cor por outro caminho (direto na placa do carro). Exporte o relatório e me envie.</string>
     <string name="colorlearn_use">Usar este sinal</string>
     <string name="cal_not_reverted">· não voltou ao valor de antes</string>
+    <string name="boot_sleep_tip">Dica da central: em Ajustes da central, procure \"Hibernar software\" (\"Quando hibernar, não feche o processo\") e marque o Aurora Drive. Assim ela não encerra o app ao dormir e ele reage mais rápido ao acordar.</string>
 </resources>

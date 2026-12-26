@@ -2,6 +2,13 @@ package app.aurora.drive.data
 
 import android.content.Context
 import android.provider.Settings
+import app.aurora.drive.ui.theme.accentColor
+import androidx.compose.ui.graphics.toArgb
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
+import java.io.FileOutputStream
+import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.min
 
@@ -93,14 +100,28 @@ object ButtonColorLearner {
             val upper = listOf(r, g, b).none { value -> value.any { it in 'a'..'f' } }
             ColorMatch(key, kind, upper, r, g, b)
         }
-        return matches.sortedBy { if (it.id.startsWith("system:")) 0 else 1 }.firstOrNull()
+        // O app Cor escreve no nó do LED (sysfs); COLOR_VALUE em Settings.System é só uma cópia.
+        return matches.sortedBy {
+            when {
+                it.id.startsWith("sysfs:") -> 0
+                it.id.startsWith("system:") -> 1
+                else -> 2
+            }
+        }.firstOrNull()
     }
 }
 
 object ButtonColorApplier {
+    /** Único nó de sysfs em que o Aurora Drive escreve: é onde o app Cor da central grava a cor dos botões. */
+    private const val LED_NODE = "/sys/class/tw/misc/led"
+
+    /** O app Cor troca o branco puro por este tom (branco "quente" dos botões). */
+    private const val WHITE_RGB = 0x78B4D2
+
     /** Grava a cor na configuração aprendida. Devolve um texto curto com o resultado, para o log. */
     fun apply(context: Context, source: ButtonColorSource, rgb: Int): String {
         val table = source.id.substringBefore(':')
+        if (table == "sysfs") return applyToLed(context, source, rgb)
         val kind = source.fmt.substringBefore(':')
         val upper = source.fmt.substringAfter(':', "U") != "L"
         val value = ButtonColorCodec.encode(kind, rgb, upper)
@@ -116,5 +137,42 @@ object ButtonColorApplier {
         } catch (e: Exception) {
             "erro ao gravar: ${e.javaClass.simpleName}"
         }
+    }
+
+    /** Faz o mesmo que o app Cor: escreve "0x00RRGGBB" no nó do LED e mantém a cópia COLOR_VALUE. */
+    private fun applyToLed(context: Context, source: ButtonColorSource, rgb: Int): String {
+        if (source.name != LED_NODE) return "so e permitido gravar em $LED_NODE"
+        val color = rgb and 0xFFFFFF
+        val led = if (color == 0xFFFFFF) WHITE_RGB else color
+        val text = String.format(Locale.US, "0x%08x", led)
+        val result = try {
+            FileOutputStream(LED_NODE).use { it.write(text.toByteArray()) }
+            "gravado $LED_NODE=$text"
+        } catch (e: Exception) {
+            "erro ao gravar $LED_NODE: ${e.javaClass.simpleName} ${e.message?.take(60).orEmpty()}"
+        }
+        runCatching {
+            if (Settings.System.canWrite(context)) {
+                Settings.System.putInt(context.contentResolver, "COLOR_VALUE", color)
+            }
+        }
+        return result
+    }
+}
+
+/**
+ * O app Cor devolve a cor dele aos botões a cada ligada da central. Por isso o Aurora Drive reaplica a cor
+ * de destaque depois que a central liga ou acorda (quando a sincronização está ligada).
+ */
+object ButtonColorSync {
+    suspend fun reapply(context: Context, reason: String) {
+        val app = context.applicationContext
+        val settings = SettingsStore(app)
+        if (!settings.buttonColorSync.first()) return
+        val id = settings.buttonColorId.first() ?: return
+        val fmt = settings.buttonColorFmt.first() ?: return
+        val rgb = accentColor(settings.accent.first()).toArgb() and 0xFFFFFF
+        val result = withContext(Dispatchers.IO) { ButtonColorApplier.apply(app, ButtonColorSource(id, fmt), rgb) }
+        settings.appendEvent("cor|${System.currentTimeMillis()}|$reason: $result")
     }
 }
